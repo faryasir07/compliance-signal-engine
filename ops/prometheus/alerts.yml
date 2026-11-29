@@ -1,0 +1,146 @@
+groups:
+  - name: cse-pipeline
+    rules:
+      - alert: PipelineNoRecentSuccess
+        expr: (time() - cse_last_successful_run_timestamp_seconds > 26 * 3600) and (cse_last_successful_run_timestamp_seconds > 0)
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "No successful pipeline run in over 26 hours"
+          description: "The last successful CSE pipeline run was more than 26 hours ago."
+      - alert: PipelineNeverSucceeded
+        expr: cse_last_successful_run_timestamp_seconds == 0
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Pipeline has no recorded successful run"
+          description: "cse_last_successful_run_timestamp_seconds has been 0 for 1h: no successful run has ever been recorded."
+      - alert: PipelineRunFailed
+        expr: increase(cse_runs_total{status="failed"}[1h]) > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "A pipeline run failed"
+          description: "{{ $value | printf \"%.0f\" }} pipeline run(s) failed in the last hour."
+      - alert: HighCollectErrorRatio
+        expr: cse_last_run_collect_error_ratio >= 0.25
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High collect error ratio in last run"
+          description: "{{ $value | humanizePercentage }} of accounts failed to collect in the last run."
+
+  - name: cse-queue
+    rules:
+      - alert: QueueBacklogStuck
+        expr: cse_jobs_oldest_queued_age_seconds > 900
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Oldest queued job is stuck"
+          description: "The oldest queued job has been waiting {{ $value | humanizeDuration }}; workers may be down."
+      - alert: DeadLetterQueueNotEmpty
+        expr: cse_jobs{status="dead"} > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Dead-letter queue is not empty"
+          description: "{{ $value | printf \"%.0f\" }} job(s) are in the dead state."
+
+  - name: cse-quality
+    rules:
+      - alert: LlmReasonsMostlyUnsupported
+        expr: |
+          (
+            increase(cse_llm_reasons_total{result="unsupported"}[6h])
+            / clamp_min(increase(cse_llm_reasons_total[6h]), 1)
+          ) > 0.5
+          and increase(cse_llm_reasons_total[6h]) > 20
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "LLM scoring reasons mostly unsupported"
+          description: "More than 50% of LLM reasons were unsupported by evidence over 6h; check prompts and model."
+      - alert: ScorerFallbacks
+        expr: increase(cse_scorer_calls_total{scorer!="rules",outcome!="ok"}[6h]) > 10
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Scorer falling back frequently"
+          description: "{{ $value | printf \"%.0f\" }} non-ok calls from non-rules scorers in 6h."
+      - alert: UpstreamThrottlingHigh
+        expr: |
+          increase(cse_upstream_http_total{kind="throttled_429"}[1h])
+          / clamp_min(increase(cse_upstream_http_total{kind="request"}[1h]), 1) > 0.3
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Upstream throttling is high"
+          description: "{{ $value | humanizePercentage }} of upstream requests were throttled (429) in the last hour."
+
+  - name: cse-api
+    rules:
+      - alert: ApiErrorRate5xx
+        expr: |
+          (
+            sum(increase(cse_http_requests_total{status="5xx"}[10m]))
+            / clamp_min(sum(increase(cse_http_requests_total[10m])), 1)
+          ) > 0.05
+          and sum(increase(cse_http_requests_total[10m])) > 20
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "API 5xx error rate above 5%"
+          description: "{{ $value | humanizePercentage }} of API requests returned 5xx over the last 10m."
+      - alert: ApiSlowP95
+        expr: histogram_quantile(0.95, sum by (le) (rate(cse_http_request_duration_seconds_bucket[5m]))) > 1
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "API p95 latency above 1s"
+          description: "API p95 latency is {{ $value | humanizeDuration }} for 10 minutes."
+      - alert: WebhookSignatureFailures
+        expr: increase(cse_webhook_rejected_total{reason="invalid_signature"}[10m]) > 10
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Many webhook signature failures"
+          description: "{{ $value | printf \"%.0f\" }} webhook requests rejected for invalid signature in 10m."
+      - alert: MetricsDbDown
+        expr: cse_db_up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Database unreachable"
+          description: "cse_db_up has been 0 for 2 minutes; the database is down or unreachable."
+  - name: cse-targets
+    rules:
+      - alert: ApiTargetDown
+        expr: up{job="cse-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "API metrics target down"
+          description: "Prometheus cannot scrape the API; queue, tier and last-run alerts are blind while this fires."
+      - alert: WorkerTargetDown
+        expr: up{job="cse-worker"} == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "A worker metrics target is down"
+          description: "Job and scorer metrics from one worker are missing."

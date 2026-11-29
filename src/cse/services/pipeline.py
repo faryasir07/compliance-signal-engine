@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
 from sqlalchemy.orm import Session, sessionmaker
 
+from cse import metrics
 from cse.alerts import AlertSink, build_sinks
 from cse.config import Settings
 from cse.crm import CRM, build_crm
@@ -74,9 +76,10 @@ def execute_run(
     status = "success"
     st = deps.settings
     top_n = st.llm_top_n if llm_top_n is None else llm_top_n
+    started = time.perf_counter()
     try:
         for step in steps:
-            with session_scope(factory) as s:
+            with metrics.STEP_DURATION.labels(step).time(), session_scope(factory) as s:
                 if step == "collect":
                     c, errs = collect(
                         s,
@@ -113,5 +116,6 @@ def execute_run(
         alerted = alerting.alert_on_failure(run, deps.sinks, st.error_rate_alert)
         counts["failure_alert_sent"] = alerted
         run.counts = dict(counts)
+    metrics.observe_run(status, time.perf_counter() - started, counts)
     clear_context()
     return {"run_id": run_id, "status": status, "counts": counts, "errors": errors[:10]}

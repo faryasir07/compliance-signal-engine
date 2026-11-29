@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import time
+
+from cse import metrics
 from cse.config import Settings
 from cse.logging import get_logger
 from cse.scoring.base import Scorer, ScorerError, ScoreResult, ScoringInput
@@ -24,16 +27,24 @@ class ScorerChain:
 
     def score(self, inp: ScoringInput) -> tuple[ScoreResult, str]:
         for s in self.scorers:
+            outcome = "error"
+            started = time.perf_counter()
             try:
-                res = apply_trend_guard(s.score(inp), inp)
+                raw = s.score(inp)
+                outcome = "guard_rejected"
+                res = apply_trend_guard(raw, inp)
                 if s.name != "rules":
                     self.stats["reasons_checked"] += len(res.reasons)
+                    outcome = "no_supported_reason"
                     try:
                         res, dropped = filter_supported(res, inp)
                     except ValueError as e:
                         self.stats["reasons_unsupported"] += len(res.reasons)
+                        metrics.LLM_REASONS.labels("unsupported").inc(len(res.reasons))
                         raise ScorerError(str(e)) from e
                     self.stats["reasons_unsupported"] += dropped
+                    metrics.LLM_REASONS.labels("unsupported").inc(dropped)
+                    metrics.LLM_REASONS.labels("supported").inc(len(res.reasons))
                     if dropped:
                         log.warning(
                             "unsupported_reasons_dropped",
@@ -41,12 +52,16 @@ class ScorerChain:
                             domain=inp.domain,
                             n=dropped,
                         )
+                outcome = "ok"
                 return res, s.name
             except ScorerError as e:
                 self.failures[s.name] = self.failures.get(s.name, 0) + 1
                 log.warning(
                     "scorer_failed_fallback", scorer=s.name, domain=inp.domain, error=str(e)
                 )
+            finally:
+                metrics.SCORER_CALLS.labels(s.name, outcome).inc()
+                metrics.SCORER_DURATION.labels(s.name).observe(time.perf_counter() - started)
         raise ScorerError("all scorers failed")
 
 

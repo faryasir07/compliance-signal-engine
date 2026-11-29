@@ -203,6 +203,33 @@ cse queue; cse dlq                # depth, schedules, dead letters (also GET /qu
 docker compose up --scale worker=3
 ```
 
+## Observability (Prometheus + Grafana)
+
+```powershell
+docker compose up -d --build        # api, worker, scheduler, postgres, prometheus, grafana
+# Prometheus http://127.0.0.1:9090   Grafana http://127.0.0.1:3000 (admin / $env:GRAFANA_PASSWORD, default admin: change it)
+```
+
+| Where | What |
+|---|---|
+| `GET /metrics` (API) | event metrics + DB-state gauges: accounts by tier, queue depth by status, oldest queued age, DLQ size, last successful run, last-run collect error ratio |
+| `cse worker --metrics-port 9102` | event metrics only (jobs, durations, scorer calls, pipeline steps, upstream HTTP); Prometheus finds replicas via DNS (`--scale worker=3`) |
+| `ops/prometheus/alerts.yml` | 15 alert rules: no successful run in 26 h, run failed, collect error ratio, stuck queue, dead letters, mostly-unsupported LLM reasons, scorer fallbacks, upstream throttling, API 5xx / p95, webhook signature failures, DB down, scrape targets down |
+| `ops/grafana/dashboards/cse.json` | provisioned dashboard: overview, pipeline, upstream, scoring and fact-check, queue, API and webhook, briefs |
+
+Design choices: label values are bounded (route *templates*, tiers, statuses, scorer names; never domains or ids), DB-state gauges are
+read at scrape time (10 s cache) so they stay correct whichever process did the work, and a scrape never fails because the DB blinked
+(`cse_db_up 0` instead).
+
+Verified in Docker on the real 100-account data: both targets `up`; `cse_accounts{tier}` = 19 / 27 / 54 matching the database; a queued
+job produced `cse_jobs_finished_total`, per-step timings and upstream HTTP counters (549 requests, 75 throttled, 0 failures);
+`promtool` accepts config and rules; all 15 rules evaluate healthy; all 30 dashboard queries execute; stopping the API made
+`ApiTargetDown` go pending and then fire after exactly its 2-minute `for`.
+
+Caveats: `/metrics` is unauthenticated (aggregates only, no personal data), so keep it on the internal network; Prometheus and Grafana
+bind to loopback in compose. API-key auth for the API arrives in the hardening step. Scorer metrics appear only for the LLM stage:
+the deterministic rules pass is not routed through the provider chain.
+
 ## Data ethics (GDPR by design)
 
 - **Public, permitted sources only.** Official job-board APIs, plus `robots.txt`-respecting GETs of

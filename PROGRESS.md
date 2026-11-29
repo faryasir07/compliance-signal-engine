@@ -50,11 +50,15 @@ SLACK_WEBHOOK_URL when reached; keep `.vscode/` ignored. Repo stays PRIVATE unti
   verifier (cites exist, quote in snippet and related, frameworks/titles cited, numbers bound to what they count, no trend w/o history, no PII),
   safe Markdown render, `GET /accounts/{d}/brief`. Real data: deterministic 657/657 claims verified over 100 accounts; Claude drafts 20/33 (61%).
   Review subagent found 7 issues (6 fixed, 1 documented: free-text claims can carry unverified extra clauses). `reports/sample_brief.md`.
-- [ ] B5 observability
+- [x] B5 observability: `metrics.py` (event metrics + scrape-time DB gauges), API `/metrics`, `cse worker --metrics-port`, instrumented
+  API/pipeline/scorer chain/fact-check/worker/briefs/webhook; `ops/` prometheus.yml + 15 alert rules + Grafana dashboard (rules and
+  dashboard drafted by a subagent, validated by me). Compose gets prometheus + grafana (loopback only). Verified in Docker on real data:
+  targets up, gauges match the DB, promtool OK, 15/15 rules healthy, 30/30 dashboard queries OK, `ApiTargetDown` fired after its 2m `for`.
+  Caveats: /metrics is unauthenticated until B9; rules-only scoring bypasses the provider chain, so scorer metrics cover the LLM stage only.
 - [ ] B6 warehouse | [ ] B7 scale test | [ ] B8 dashboard | [ ] B9 hardening | [ ] B10 live integrations | [ ] B11 docs + v1.0.0
 
 ## Next step
-B5: Prometheus/Grafana observability (metrics endpoint, queue/pipeline/scorer/fact-check counters, dashboards).
+B6: DuckDB warehouse (export scores/signals/snapshots/runs; analytics queries; scheduled refresh).
 
 ## Known issues / notes for Milestone B
 - Fixed during A8: DORA regex matched DevOps 'DORA metrics' (now rejected by context); LLM top-N ranking drifted by mixing scorers (now ranks by rules score; regression test).

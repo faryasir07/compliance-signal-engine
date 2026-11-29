@@ -5,11 +5,13 @@ from __future__ import annotations
 import os
 import socket
 import threading
+import time
 from collections.abc import Callable
 from typing import Any
 
 from sqlalchemy.orm import Session, sessionmaker
 
+from cse import metrics
 from cse.db import session_scope
 from cse.jobs.store import JobQueue, PermanentError
 from cse.logging import get_logger
@@ -62,6 +64,7 @@ class Worker:
         hb.start()
         result: dict[str, Any] | None = None
         error, permanent = "", False
+        t0 = time.perf_counter()
         try:
             if handler is None:
                 raise PermanentError(f"no handler registered for kind {kind!r}")
@@ -73,12 +76,16 @@ class Worker:
         finally:
             stop.set()
             hb.join(timeout=5)
+            metrics.JOB_DURATION.labels(kind).observe(time.perf_counter() - t0)
         with session_scope(self.factory) as s:
             q = JobQueue(s)
             if error:
                 status = q.fail(job_id, self.worker_id, error, permanent=permanent)
             else:
                 status = "succeeded" if q.complete(job_id, self.worker_id, result) else None
+        metrics.JOBS_FINISHED.labels(
+            kind, {"queued": "retry"}.get(status or "", status or "lost_lease")
+        ).inc()
         log.info("job_end", job_id=job_id, kind=kind, status=status, error=error or None)
         return True
 

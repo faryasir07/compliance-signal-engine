@@ -10,8 +10,10 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
+from prometheus_client import start_http_server
 from sqlalchemy import func, select
 
+from cse import metrics as metrics_mod
 from cse.brief.writers import ClaudeBriefWriter
 from cse.config import Settings, get_settings
 from cse.db import make_engine, make_session_factory, session_scope, upgrade_schema
@@ -248,12 +250,18 @@ def worker(
     poll: Annotated[float, typer.Option(help="Idle poll interval, seconds")] = 2.0,
     max_jobs: Annotated[int | None, typer.Option(help="Exit after N jobs")] = None,
     scheduler: Annotated[bool, typer.Option(help="Also run the scheduler in this process")] = False,
+    metrics_port: Annotated[
+        int, typer.Option(help="Serve Prometheus /metrics on this port (0 = off)")
+    ] = 0,
 ) -> None:
     """Run a queue worker (SIGINT/SIGTERM finish the current job, then exit)."""
     settings, factory = _ctx()
     stop = threading.Event()
     for sig in (signal.SIGINT, signal.SIGTERM):
         signal.signal(sig, lambda *_: stop.set())
+    if metrics_port:
+        start_http_server(metrics_port, registry=metrics_mod.REGISTRY)
+        typer.echo(f"metrics on :{metrics_port}/metrics")
     if scheduler:
         threading.Thread(target=run_scheduler, args=(factory, stop), daemon=True).start()
     w = Worker(factory, build_handlers(settings, factory), lease_seconds=lease, poll_interval=poll)

@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.responses import Response
 
-from cse import __version__
+from cse import __version__, metrics
 from cse.api import schemas
 from cse.api.errors import ApiError, install_handlers
 from cse.api.ratelimit import RateLimiter
@@ -49,6 +49,13 @@ class RequestIdMiddleware(BaseHTTPMiddleware):
         finally:
             clear_context()
         response.headers["X-Request-ID"] = rid
+        route = getattr(request.scope.get("route"), "path", None) or "unmatched"
+        if route != "/metrics":
+            elapsed = time.perf_counter() - start
+            metrics.HTTP_REQUESTS.labels(
+                request.method, route, f"{response.status_code // 100}xx"
+            ).inc()
+            metrics.HTTP_DURATION.labels(route).observe(elapsed)
         log.info(
             "request",
             request_id=rid,
@@ -95,6 +102,7 @@ def create_app(
     app.add_middleware(RequestIdMiddleware)
     install_handlers(app)
     app.state.settings, app.state.session_factory = settings, factory
+    metrics.register_db_state(factory)
 
     def to_account_out(acc, score) -> schemas.AccountOut:
         out = schemas.AccountOut.model_validate(acc)
@@ -210,6 +218,10 @@ def create_app(
         bg.add_task(execute_run, factory, deps, run_id, limit=limit)
         return schemas.RunStarted(run_id=run_id)
 
+    @app.get("/metrics", include_in_schema=False)
+    def prometheus_metrics() -> Response:
+        return Response(metrics.render(), media_type=metrics.CONTENT_TYPE)
+
     @app.get("/queue", tags=["queue"])
     def queue_stats(s: SessionDep) -> dict[str, object]:
         """Queue depth, oldest waiting job and dead-letter count."""
@@ -227,6 +239,7 @@ def create_app(
         client = request.client.host if request.client else "unknown"
         wait = limiter.check(client)
         if wait is not None:
+            metrics.WEBHOOK_REJECTED.labels("rate_limited").inc()
             raise ApiError(
                 429, "rate_limited", "too many requests", {"Retry-After": str(int(wait))}
             )
@@ -234,15 +247,18 @@ def create_app(
         if not verify_signature(
             settings.webhook_secret, body, request.headers.get("X-Signature-256")
         ):
+            metrics.WEBHOOK_REJECTED.labels("invalid_signature").inc()
             raise ApiError(401, "invalid_signature", "signature missing or invalid")
         try:
             lead = InboundLeadIn.model_validate_json(body)
         except ValidationError as e:
+            metrics.WEBHOOK_REJECTED.labels("invalid_payload").inc()
             raise HTTPException(
                 422, [{"loc": list(x["loc"]), "msg": x["msg"]} for x in e.errors()]
             ) from e
         decision = process_lead(s, lead)
         s.commit()
+        metrics.WEBHOOK_LEADS.labels(decision.tier).inc()
         log.info(
             "inbound_lead",
             lead_id=decision.lead_id,

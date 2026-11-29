@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from sqlalchemy.orm import Session
 
+from cse import metrics
 from cse.brief.evidence import build_evidence
 from cse.brief.models import VerifiedBrief
 from cse.brief.render import render_markdown
@@ -61,4 +62,6 @@ def generate_brief(
         next_action=score.next_action if score else "n/a",
         roles=roles,
     )
+    for v in [*vb.claims, *vb.talk_track]:
+        metrics.BRIEF_CLAIMS.labels(vb.brief.writer, "verified" if v.ok else "dropped").inc()
     return vb, md
