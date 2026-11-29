@@ -128,6 +128,27 @@ class SignalRepo:
         self.s.flush()
         return len(new)
 
+    def replace_current(self, account_id: int, cands: Sequence[SignalCandidate]) -> tuple[int, int]:
+        """Make stored signals match the live board: add new ones, drop ones no longer present.
+
+        Stale signals (closed jobs, or evidence from an older extractor) would otherwise keep
+        inflating scores forever; history lives in `account_snapshots`.
+        Returns (added, removed).
+        """
+        added = self.add_new(account_id, cands)
+        current = {content_hash(account_id, c) for c in cands}
+        stale = self.s.scalars(
+            select(Signal).where(
+                Signal.account_id == account_id, Signal.content_hash.not_in(current)
+            )
+            if current
+            else select(Signal).where(Signal.account_id == account_id)
+        ).all()
+        for sig in stale:
+            self.s.delete(sig)
+        self.s.flush()
+        return added, len(stale)
+
     def for_account(self, account_id: int) -> Sequence[Signal]:
         return self.s.scalars(
             select(Signal)

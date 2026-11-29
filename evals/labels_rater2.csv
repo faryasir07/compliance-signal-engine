@@ -1,0 +1,41 @@
+domain,label,note
+apify.com,warm,security engineer supporting SOC 2 but no dedicated owner; torn so lower
+bitpanda.com,hot,GRC roles on ISMS/ISO 27001 plus DORA and several infosec roles; 36 roles
+complyadvantage.com,cold,sales wording only
+docplanner.com,warm,duplicate security engineer postings naming ISO27001/SOC2; no programme owner
+doctolib.com,warm,frameworks only as requirements in unrelated roles; 148 roles
+flipdish.com,cold,GDPR only in legal role requirement
+flo.health,hot,supports SOC 2 and ISO 27001 programs plus multiple security roles; 29 roles
+getyourguide.com,hot,Senior Security GRC Manager owning ISO 27001 SOC 2 NIS2 programmes; 71 roles
+gostudent.org,cold,no evidence
+hornetsecurity.com,warm,GRC specialist role with GDPR only; no corroboration
+intercom.com,warm,security hiring without framework; 135 roles
+langdock.com,hot,security engineer supports ISO 27001 and SOC 2 Type II programmes; small company
+ledger.com,hot,Head of GRC owns ISO 27001 and SOC 2 plus DORA/NIS2 and security roles; 19 roles
+lokalise.com,cold,sales wording only
+make.com,cold,procurement role only
+moia.io,cold,no evidence
+mollie.com,hot,security risk and regulatory compliance roles driving DORA NIS2 and SOC2 audits; 48 roles
+monzo.com,warm,compliance and infosec roles but no framework named
+neo4j.com,warm,security engineer role references existing ISO 27001 programme; no owner role
+ouraring.com,warm,compliance engineer for SOC 2 evidence but 99 roles and thin corroboration; torn so lower
+pennylane.com,warm,security engineer supports ISO 27001 but 206 roles and no owner role
+perk.com,warm,frameworks only as requirement in unrelated role
+proton.me,cold,procurement mention only
+raisin.com,cold,GDPR in legal/risk roles incidental
+satispay.com,warm,regulatory compliance officers naming DORA; no security programme owner
+sitecore.com,warm,DPO-style role but weak corroboration; torn so lower
+snyk.io,warm,security roles with frameworks as nice-to-have; no programme owner
+sophos.com,warm,security hiring; framework mention incidental
+sosafe.de,cold,regulation mentions only in sales/marketing roles
+stripe.com,warm,strong signals but 771 roles so size cap
+swile.co,cold,AML/KYC compliance not security frameworks
+swordhealth.com,cold,incidental GDPR in ops role
+tandemhealth.ai,hot,Senior GRC Engineer plus security roles naming ISO 27001 and SOC 2; 76 roles
+trustpilot.com,cold,sales wording only
+typeform.com,cold,no frameworks or security roles
+uipath.com,cold,incidental GDPR in marketing; large company
+veriff.com,cold,sales wording only
+wayve.ai,warm,security roles with frameworks as plus; 151 roles
+wolt.com,cold,GDPR boilerplate only
+zenjob.com,cold,no evidence

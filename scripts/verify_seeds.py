@@ -1,5 +1,6 @@
 """One-off seed verification: for each candidate, probe public ATS board APIs and keep verified boards.
 Only official job-board endpoints are used. Output: seeds/companies.csv"""
+
 from __future__ import annotations
 
 import asyncio
@@ -58,7 +59,10 @@ async def main() -> None:
     rows = list(csv.DictReader((ROOT / "scripts/candidates.csv").open(encoding="utf-8-sig")))
     sem = asyncio.Semaphore(8)
     out: list[dict[str, str]] = []
-    async with httpx.AsyncClient(timeout=15, headers={"User-Agent": UA}, follow_redirects=True) as c:
+    async with httpx.AsyncClient(
+        timeout=15, headers={"User-Agent": UA}, follow_redirects=True
+    ) as c:
+
         async def one(row: dict[str, str]) -> None:
             try:
                 socket.gethostbyname(row["domain"])
@@ -70,11 +74,14 @@ async def main() -> None:
                     if n > 0:
                         out.append({**row, "ats": ats, "board_token": slug, "jobs": str(n)})
                         return
+
         await asyncio.gather(*(one(r) for r in rows))
     out.sort(key=lambda r: r["name"].lower())
     dest = ROOT / (sys.argv[1] if len(sys.argv) > 1 else "scripts/verified_raw.csv")
     with dest.open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=["name", "domain", "country", "industry", "ats", "board_token", "jobs"])
+        w = csv.DictWriter(
+            f, fieldnames=["name", "domain", "country", "industry", "ats", "board_token", "jobs"]
+        )
         w.writeheader()
         w.writerows(out)
     print(len(rows), "candidates ->", len(out), "verified")
@@ -82,4 +89,3 @@ async def main() -> None:
 
 if __name__ == "__main__":
     asyncio.run(main())
-

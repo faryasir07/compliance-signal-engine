@@ -1,0 +1,196 @@
+{
+ "scorer": "rules (pre-B3 weights, thresholds hot>=70 warm>=40)",
+ "weights": {
+  "framework_ISO 27001": 20,
+  "framework_SOC 2": 20,
+  "framework_TISAX": 20,
+  "framework_NIS2": 12,
+  "framework_DORA": 12,
+  "framework_GDPR": 8,
+  "framework_cap": 45,
+  "security_first_role": 15,
+  "security_extra_role": 5,
+  "security_cap": 25,
+  "enterprise_language": 10,
+  "volume_25": 5,
+  "volume_100": 10,
+  "change_new_security_role": 8,
+  "change_new_framework": 8,
+  "change_roles_up": 4,
+  "no_trust_center_gap": 8,
+  "tisax_automotive_bonus": 10,
+  "dora_fintech_bonus": 5,
+  "regulated_industry": 4
+ },
+ "tuning": {
+  "n": 25,
+  "accuracy": 0.6,
+  "macro_f1": 0.5826960563802669,
+  "per_class": {
+   "cold": {
+    "precision": 1.0,
+    "recall": 0.7272727272727273,
+    "f1": 0.8421052631578948,
+    "support": 11
+   },
+   "warm": {
+    "precision": 0.5,
+    "recall": 0.4,
+    "f1": 0.4444444444444445,
+    "support": 10
+   },
+   "hot": {
+    "precision": 0.3333333333333333,
+    "recall": 0.75,
+    "f1": 0.46153846153846156,
+    "support": 4
+   }
+  },
+  "confusion": {
+   "cold": {
+    "cold": 8,
+    "warm": 3,
+    "hot": 0
+   },
+   "warm": {
+    "cold": 0,
+    "warm": 4,
+    "hot": 6
+   },
+   "hot": {
+    "cold": 0,
+    "warm": 1,
+    "hot": 3
+   }
+  },
+  "kappa": 0.40617577197149635,
+  "kappa_weighted": 0.5471014492753623,
+  "pred_distribution": {
+   "cold": 8,
+   "hot": 9,
+   "warm": 8
+  },
+  "gold_distribution": {
+   "cold": 11,
+   "hot": 4,
+   "warm": 10
+  }
+ },
+ "held_out": {
+  "n": 15,
+  "accuracy": 0.8,
+  "macro_f1": 0.7962962962962963,
+  "per_class": {
+   "cold": {
+    "precision": 0.8333333333333334,
+    "recall": 0.8333333333333334,
+    "f1": 0.8333333333333334,
+    "support": 6
+   },
+   "warm": {
+    "precision": 0.75,
+    "recall": 0.6,
+    "f1": 0.6666666666666665,
+    "support": 5
+   },
+   "hot": {
+    "precision": 0.8,
+    "recall": 1.0,
+    "f1": 0.888888888888889,
+    "support": 4
+   }
+  },
+  "confusion": {
+   "cold": {
+    "cold": 5,
+    "warm": 1,
+    "hot": 0
+   },
+   "warm": {
+    "cold": 1,
+    "warm": 3,
+    "hot": 1
+   },
+   "hot": {
+    "cold": 0,
+    "warm": 0,
+    "hot": 4
+   }
+  },
+  "kappa": 0.6979865771812079,
+  "kappa_weighted": 0.7783251231527093,
+  "pred_distribution": {
+   "cold": 6,
+   "warm": 4,
+   "hot": 5
+  },
+  "gold_distribution": {
+   "cold": 6,
+   "hot": 4,
+   "warm": 5
+  }
+ },
+ "all": {
+  "n": 40,
+  "accuracy": 0.675,
+  "macro_f1": 0.6645306107671699,
+  "per_class": {
+   "cold": {
+    "precision": 0.9285714285714286,
+    "recall": 0.7647058823529411,
+    "f1": 0.8387096774193549,
+    "support": 17
+   },
+   "warm": {
+    "precision": 0.5833333333333334,
+    "recall": 0.4666666666666667,
+    "f1": 0.5185185185185186,
+    "support": 15
+   },
+   "hot": {
+    "precision": 0.5,
+    "recall": 0.875,
+    "f1": 0.6363636363636364,
+    "support": 8
+   }
+  },
+  "confusion": {
+   "cold": {
+    "cold": 13,
+    "warm": 4,
+    "hot": 0
+   },
+   "warm": {
+    "cold": 1,
+    "warm": 7,
+    "hot": 7
+   },
+   "hot": {
+    "cold": 0,
+    "warm": 1,
+    "hot": 7
+   }
+  },
+  "kappa": 0.514018691588785,
+  "kappa_weighted": 0.6338028169014085,
+  "pred_distribution": {
+   "cold": 14,
+   "warm": 12,
+   "hot": 14
+  },
+  "gold_distribution": {
+   "cold": 17,
+   "hot": 8,
+   "warm": 15
+  }
+ },
+ "all100_tiers": {
+  "hot": 30,
+  "cold": 49,
+  "warm": 21
+ },
+ "enterprise_language": {
+  "signals": 879,
+  "accounts": 79
+ }
+}

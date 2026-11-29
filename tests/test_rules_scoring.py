@@ -16,6 +16,7 @@ def test_strong_account_is_hot_and_explainable():
         inp(
             framework_counts={"SOC 2": 3, "ISO 27001": 2},
             security_hiring_titles=["CISO", "GRC Lead"],
+            grc_roles=["GRC Lead"],
             enterprise_mentions=1,
             job_count=120,
             has_trust_page=False,

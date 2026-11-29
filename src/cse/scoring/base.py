@@ -42,6 +42,10 @@ class ScoringInput(BaseModel):
     framework_counts: dict[str, int] = Field(default_factory=dict)
     security_hiring_titles: list[str] = Field(default_factory=list)
     enterprise_mentions: int = 0
+    # Frameworks named inside postings of security/compliance roles (programme-level evidence)
+    frameworks_in_security_roles: list[str] = Field(default_factory=list)
+    grc_roles: list[str] = Field(default_factory=list)  # dedicated GRC/privacy/compliance titles
+    security_role_count: int = 0  # security/compliance postings (titles above are distinct)
     change: ChangeFacts = Field(default_factory=ChangeFacts)
 
     def input_hash(self) -> str:

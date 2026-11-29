@@ -337,3 +337,23 @@ def test_account_snapshots_are_deleted_with_the_account(seeded):
 
 def test_factory_fixture_is_a_sessionmaker(seeded: sessionmaker[Session]):
     assert callable(seeded)
+
+
+def test_empty_board_after_a_populated_one_does_not_wipe_stored_signals(seeded):
+    from cse.repositories import SignalRepo
+
+    with session_scope(seeded) as s:
+        acc = AccountRepo(s).get_by_domain("acme.example")
+        assert acc is not None
+        persist(s, [_result(acc, 30, ("SOC 2",), ("Head of GRC",))], 0)
+        before = len(SignalRepo(s).for_account(acc.id))
+        assert before > 0
+        glitch = _result(acc, 0)
+        glitch.signals = []  # board came back empty without an error
+        counts = persist(s, [glitch], 0)
+        assert counts["stale_signals_removed"] == 0
+        assert len(SignalRepo(s).for_account(acc.id)) == before
+        # a populated board that merely changed still prunes what closed
+        persist(s, [_result(acc, 5, ("ISO 27001",))], 0)
+        names = {x.framework for x in SignalRepo(s).for_account(acc.id) if x.framework}
+        assert names == {"ISO 27001"}

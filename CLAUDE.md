@@ -25,10 +25,14 @@ Public-signal pipeline: job-board APIs -> signals -> score -> CRM sync -> alerts
 - `dedup.py` domain + rapidfuzz | `committee.py` role inference
 - `scoring/` base, rules (explainable weights), llm (ClaudeCode CLI + Anthropic API), chain (fallback)
 - `crm/` LocalCRM, HubSpotCRM (v3) | `alerts/` MarkdownReport, SlackWebhook
+- `evals.py` gold-set metrics (P/R/F1, Cohen's kappa); `scoring/factcheck.py` every LLM reason must match stored facts; `evals/` gold set + report
 - `changes.py` pure snapshot diff (`compute_delta`, `Delta.facts()`); snapshots via `SnapshotRepo`; `scoring/guards.py` trend guard
 - `jobs/` store (all queue SQL, SKIP LOCKED claim, DLQ, schedules), worker (lease+heartbeat), scheduler, handlers
 - `services/` seed, collect, score, sync, alerting, leads (inbound routing), pipeline (orchestrates + runs table)
 - `api/` FastAPI app (request-id middleware, error envelope, HMAC webhook, rate limiter) | `cli.py` typer
+
+## Delegation policy (see `.claude/agents/repo-supervisor.md`)
+Main session = repo supervisor (code, DB, commits). Use <= 3 background subagents for: independent labelling, read-only diff review, bulk lookups. Never for migrations, tuning decisions, DB writes. Verify findings before acting.
 
 ## Conventions
 - Typed code, small modules, repository + service layers. Services take a `Session`; only the CLI/API own transactions.
@@ -42,12 +46,15 @@ Public-signal pipeline: job-board APIs -> signals -> score -> CRM sync -> alerts
 pytest --cov                       # tests + coverage (CI gate: 80%)
 ruff check src tests; ruff format src tests; mypy src
 cse seed | collect | score --llm-top 20 | sync | alert | run | status | serve | db-upgrade
+cse eval [--split held_out] [--scorer rules|claude_code] | score --llm-gold-split held_out
 cse enqueue | worker [--scheduler] | scheduler | schedule NAME | queue | dlq [--requeue ID]
 docker compose up -d postgres      # then set CSE_DATABASE_URL=postgresql+psycopg://cse:cse@localhost:5432/cse
 ```
 Env vars: see `.env.example`. Default DB if unset: `sqlite:///./cse.db`.
 
 ## Gotchas
+- Eval integrity: tune ONLY on `evals/gold.csv` rows with split=tuning (`scripts/tune_rules.py`); look at held_out once. Gold labels are Claude-drafted (no human review) - say so wherever metrics are quoted.
+- Signals are re-synced to the live board on every collect (`SignalRepo.replace_current`); history lives in `account_snapshots`.
 - NEVER call something "velocity/momentum/surge/growth" unless two snapshots back it (`ScoringInput.change.history`); `job_count` is a level.
 - Write files without BOM (PowerShell 5 `Set-Content -Encoding utf8` adds one; use the Write tool or .NET).
 - `from __future__ import annotations` + FastAPI: dependency aliases must live at module level, not inside `create_app`.

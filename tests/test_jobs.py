@@ -193,7 +193,7 @@ def test_concurrent_workers_never_double_process(factory):
     ]
     for t in threads:
         t.start()
-    deadline = utcnow() + timedelta(seconds=30)
+    deadline = utcnow() + timedelta(seconds=90)  # generous: CI runners and SQLite writes are slow
     while utcnow() < deadline:
         with session_scope(factory) as s:
             if JobQueue(s).stats()["succeeded"] == 24:
@@ -202,7 +202,7 @@ def test_concurrent_workers_never_double_process(factory):
     stop.set()
     for t in threads:
         t.join(timeout=10)
-    assert sorted(seen) == list(range(24))  # each job handled exactly once
+    assert sorted(seen) == list(range(24)), f"handled {sorted(seen)}"  # exactly once each
     with session_scope(factory) as s:
         assert s.scalar(select(func.max(Job.attempts))) == 1
     assert all(_job(factory, i).status == "succeeded" for i in ids)

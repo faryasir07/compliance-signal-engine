@@ -100,18 +100,34 @@ def persist(
     accounts, signals, contacts = AccountRepo(session), SignalRepo(session), ContactRepo(session)
     snapshots = SnapshotRepo(session)
     by_id = {a.id: a for a in accounts.all()}
-    counts = {"collected": 0, "failed": 0, "new_signals": 0, "jobs": 0, "snapshots": 0}
+    counts = {
+        "collected": 0,
+        "failed": 0,
+        "new_signals": 0,
+        "jobs": 0,
+        "snapshots": 0,
+        "stale_signals_removed": 0,
+    }
     for r in results:
         if r.error:
             counts["failed"] += 1
             continue
         acc = by_id[r.target.account_id]
+        prev_jobs = acc.job_count or 0
         acc.job_count, acc.source_url = r.job_count, r.board_url
         acc.last_collected_at = datetime.now(UTC)
         if r.enrichment:
             acc.has_security_txt = r.enrichment.has_security_txt
             acc.has_trust_page = r.enrichment.has_trust_page
-        counts["new_signals"] += signals.add_new(acc.id, r.signals)
+        if r.job_count == 0 and prev_jobs > 0:
+            # an empty board right after a populated one is more likely a transient/shape glitch
+            # than every job closing at once: keep the stored signals, prune on the next run
+            added, removed = signals.add_new(acc.id, r.signals), 0
+            log.warning("empty_board_prune_skipped", domain=acc.domain, previous_jobs=prev_jobs)
+        else:
+            added, removed = signals.replace_current(acc.id, r.signals)
+        counts["new_signals"] += added
+        counts["stale_signals_removed"] += removed
         state = snapshot_state(r, acc.has_security_txt, acc.has_trust_page)
         counts["snapshots"] += int(snapshots.add_if_due(acc.id, state, snapshot_min_interval))
         frameworks = {s.framework for s in r.signals if s.framework}

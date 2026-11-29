@@ -1,8 +1,15 @@
-"""Deterministic, explainable scorer. Every point in the score maps to a human-readable reason."""
+"""Deterministic, explainable scorer. Every point in the score maps to a human-readable reason.
+
+The weights encode the labeling guidelines in `evals/README.md` and were tuned on the tuning
+split of the gold set only (see `evals/report.md`).
+"""
 
 from __future__ import annotations
 
-from cse.scoring.base import ScoreResult, ScoringInput, tier_for
+import hashlib
+import json
+
+from cse.scoring.base import HOT, WARM, ScoreResult, ScoringInput, tier_for
 
 WEIGHTS: dict[str, int] = {
     "framework_ISO 27001": 20,
@@ -12,12 +19,15 @@ WEIGHTS: dict[str, int] = {
     "framework_DORA": 12,
     "framework_GDPR": 8,
     "framework_cap": 45,
-    "security_first_role": 15,
+    # a framework named inside a security/compliance role's own posting = programme-level evidence
+    "programme_bonus": 0,  # tuned to 0: no gain on the tuning split (kept as a knob)
+    "grc_role_bonus": 10,
+    "security_first_role": 8,
     "security_extra_role": 5,
     "security_cap": 25,
-    "enterprise_language": 10,
-    "volume_25": 5,
-    "volume_100": 10,
+    "enterprise_language": 5,
+    "volume_25": 0,  # tuned to 0: open-role volume did not help separate gold labels
+    "volume_100": 0,
     "change_new_security_role": 8,
     "change_new_framework": 8,
     "change_roles_up": 4,
@@ -25,6 +35,9 @@ WEIGHTS: dict[str, int] = {
     "tisax_automotive_bonus": 10,
     "dora_fintech_bonus": 5,
     "regulated_industry": 4,
+    # guideline rules 5 and "programme-level": 0 disables
+    "large_org_roles": 300,  # open roles at/above which an account cannot be hot
+    "hot_gate": 0,  # 1: hot requires programme-level evidence (framework in a security/GRC role)
 }
 
 REGULATED = {"fintech", "healthtech", "automotive"}
@@ -33,8 +46,20 @@ REGULATED = {"fintech", "healthtech", "automotive"}
 class RulesScorer:
     name = "rules"
 
-    def __init__(self, weights: dict[str, int] | None = None) -> None:
+    def __init__(
+        self,
+        weights: dict[str, int] | None = None,
+        hot: int = HOT,
+        warm: int = WARM,
+    ) -> None:
         self.w = {**WEIGHTS, **(weights or {})}
+        self.hot, self.warm = hot, warm
+
+    @property
+    def version(self) -> str:
+        """Short hash of weights + thresholds; stored scores are stale when it changes."""
+        blob = json.dumps([self.w, self.hot, self.warm], sort_keys=True)
+        return hashlib.sha256(blob.encode()).hexdigest()[:8]
 
     def score(self, inp: ScoringInput) -> ScoreResult:
         w = self.w
@@ -51,6 +76,20 @@ class RulesScorer:
         fw_pts = min(fw_pts, w["framework_cap"])
         pts += fw_pts
 
+        programme = bool(inp.frameworks_in_security_roles)
+        if programme and w["programme_bonus"]:
+            pts += w["programme_bonus"]
+            reasons.append(
+                f"+{w['programme_bonus']} {', '.join(inp.frameworks_in_security_roles)} named "
+                f"inside a security/compliance role posting (programme-level evidence)"
+            )
+        if inp.grc_roles and w["grc_role_bonus"]:
+            pts += w["grc_role_bonus"]
+            reasons.append(
+                f"+{w['grc_role_bonus']} dedicated GRC/privacy/compliance role: "
+                f"'{inp.grc_roles[0]}'"
+            )
+
         n_sec = len(inp.security_hiring_titles)
         if n_sec:
             sec = min(
@@ -62,10 +101,11 @@ class RulesScorer:
                 f"+{sec} hiring {n_sec} security/compliance role(s), e.g. "
                 f"'{inp.security_hiring_titles[0]}'"
             )
-        if inp.enterprise_mentions:
+        if inp.enterprise_mentions and w["enterprise_language"]:
             pts += w["enterprise_language"]
             reasons.append(
-                f"+{w['enterprise_language']} enterprise/procurement language in postings"
+                f"+{w['enterprise_language']} buyer-side security/vendor-risk diligence wording "
+                f"in postings"
             )
         if inp.job_count >= 100:
             pts += w["volume_100"]
@@ -118,9 +158,23 @@ class RulesScorer:
             )
 
         score = max(0, min(100, pts))
+        ceiling = self.hot - 1
+        if score > ceiling:
+            if w["large_org_roles"] and inp.job_count >= w["large_org_roles"]:
+                score = ceiling
+                reasons.append(
+                    f"capped at {ceiling}: very large organisation ({inp.job_count} open roles) "
+                    f"likely has an established GRC function"
+                )
+            elif w["hot_gate"] and not (programme or inp.grc_roles):
+                score = ceiling
+                reasons.append(
+                    f"capped at {ceiling}: no programme-level evidence (no framework named in a "
+                    f"security/compliance role, no dedicated GRC role)"
+                )
         if not reasons:
             reasons = ["No public compliance or security-hiring signals found"]
-        tier = tier_for(score)
+        tier = tier_for(score, self.hot, self.warm)
         return ScoreResult(
             score=score,
             tier=tier,

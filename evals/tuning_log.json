@@ -1,0 +1,240 @@
+{
+ "grid_size": 51840,
+ "feasible_examined": 30,
+ "best_tuning_macro_f1_feasible": 0.8003220611916264,
+ "plateau_size": 30,
+ "chosen": {
+  "hot": 70,
+  "warm": 40,
+  "framework_GDPR": 8,
+  "programme_bonus": 0,
+  "grc_role_bonus": 10,
+  "enterprise_language": 5,
+  "security_first_role": 8,
+  "large_org_roles": 300,
+  "hot_gate": 0,
+  "volume": 0
+ },
+ "chosen_tuning": {
+  "n": 25,
+  "accuracy": 0.84,
+  "macro_f1": 0.8003220611916264,
+  "per_class": {
+   "cold": {
+    "precision": 0.9166666666666666,
+    "recall": 1.0,
+    "f1": 0.9565217391304348,
+    "support": 11
+   },
+   "warm": {
+    "precision": 0.875,
+    "recall": 0.7,
+    "f1": 0.7777777777777777,
+    "support": 10
+   },
+   "hot": {
+    "precision": 0.6,
+    "recall": 0.75,
+    "f1": 0.6666666666666665,
+    "support": 4
+   }
+  },
+  "confusion": {
+   "cold": {
+    "cold": 11,
+    "warm": 0,
+    "hot": 0
+   },
+   "warm": {
+    "cold": 1,
+    "warm": 7,
+    "hot": 2
+   },
+   "hot": {
+    "cold": 0,
+    "warm": 1,
+    "hot": 3
+   }
+  },
+  "kappa": 0.7455470737913485,
+  "kappa_weighted": 0.7983870967741935,
+  "pred_distribution": {
+   "cold": 12,
+   "hot": 5,
+   "warm": 8
+  },
+  "gold_distribution": {
+   "cold": 11,
+   "hot": 4,
+   "warm": 10
+  }
+ },
+ "chosen_hot_rate_all": 0.19,
+ "all_tiers": {
+  "hot": 19,
+  "cold": 57,
+  "warm": 24
+ },
+ "plateau_top10": [
+  {
+   "cfg": {
+    "hot": 70,
+    "warm": 40,
+    "framework_GDPR": 8,
+    "programme_bonus": 0,
+    "grc_role_bonus": 10,
+    "enterprise_language": 5,
+    "security_first_role": 8,
+    "large_org_roles": 300,
+    "hot_gate": 0,
+    "volume": 0
+   },
+   "macro_f1": 0.8003220611916264,
+   "hot_rate": 0.19
+  },
+  {
+   "cfg": {
+    "hot": 70,
+    "warm": 35,
+    "framework_GDPR": 8,
+    "programme_bonus": 0,
+    "grc_role_bonus": 10,
+    "enterprise_language": 5,
+    "security_first_role": 8,
+    "large_org_roles": 300,
+    "hot_gate": 0,
+    "volume": 0
+   },
+   "macro_f1": 0.8003220611916264,
+   "hot_rate": 0.19
+  },
+  {
+   "cfg": {
+    "hot": 70,
+    "warm": 40,
+    "framework_GDPR": 8,
+    "programme_bonus": 0,
+    "grc_role_bonus": 10,
+    "enterprise_language": 5,
+    "security_first_role": 8,
+    "large_org_roles": 300,
+    "hot_gate": 1,
+    "volume": 0
+   },
+   "macro_f1": 0.8003220611916264,
+   "hot_rate": 0.18
+  },
+  {
+   "cfg": {
+    "hot": 70,
+    "warm": 35,
+    "framework_GDPR": 8,
+    "programme_bonus": 0,
+    "grc_role_bonus": 10,
+    "enterprise_language": 5,
+    "security_first_role": 8,
+    "large_org_roles": 300,
+    "hot_gate": 1,
+    "volume": 0
+   },
+   "macro_f1": 0.8003220611916264,
+   "hot_rate": 0.18
+  },
+  {
+   "cfg": {
+    "hot": 75,
+    "warm": 40,
+    "framework_GDPR": 8,
+    "programme_bonus": 0,
+    "grc_role_bonus": 10,
+    "enterprise_language": 10,
+    "security_first_role": 8,
+    "large_org_roles": 300,
+    "hot_gate": 0,
+    "volume": 0
+   },
+   "macro_f1": 0.8003220611916264,
+   "hot_rate": 0.18
+  },
+  {
+   "cfg": {
+    "hot": 80,
+    "warm": 45,
+    "framework_GDPR": 8,
+    "programme_bonus": 0,
+    "grc_role_bonus": 10,
+    "enterprise_language": 10,
+    "security_first_role": 8,
+    "large_org_roles": 300,
+    "hot_gate": 0,
+    "volume": 1
+   },
+   "macro_f1": 0.8003220611916264,
+   "hot_rate": 0.18
+  },
+  {
+   "cfg": {
+    "hot": 75,
+    "warm": 40,
+    "framework_GDPR": 8,
+    "programme_bonus": 0,
+    "grc_role_bonus": 10,
+    "enterprise_language": 10,
+    "security_first_role": 8,
+    "large_org_roles": 300,
+    "hot_gate": 1,
+    "volume": 0
+   },
+   "macro_f1": 0.8003220611916264,
+   "hot_rate": 0.17
+  },
+  {
+   "cfg": {
+    "hot": 75,
+    "warm": 45,
+    "framework_GDPR": 8,
+    "programme_bonus": 0,
+    "grc_role_bonus": 10,
+    "enterprise_language": 10,
+    "security_first_role": 8,
+    "large_org_roles": 300,
+    "hot_gate": 0,
+    "volume": 0
+   },
+   "macro_f1": 0.8003220611916264,
+   "hot_rate": 0.18
+  },
+  {
+   "cfg": {
+    "hot": 80,
+    "warm": 45,
+    "framework_GDPR": 8,
+    "programme_bonus": 0,
+    "grc_role_bonus": 10,
+    "enterprise_language": 10,
+    "security_first_role": 8,
+    "large_org_roles": 300,
+    "hot_gate": 1,
+    "volume": 1
+   },
+   "macro_f1": 0.8003220611916264,
+   "hot_rate": 0.17
+  },
+  {
+   "cfg": {
+    "hot": 75,
+    "warm": 30,
+    "framework_GDPR": 4,
+    "programme_bonus": 0,
+    "grc_role_bonus": 0,
+    "enterprise_language": 5,
+    "security_first_role": 8,
+    "large_org_roles": 300,
+    "hot_gate": 0,
+    "volume": 1
+   },
+   "macro_f1": 0.7806637806637807,
+   "hot_rate": 0.15
+  }
+ ]
+}

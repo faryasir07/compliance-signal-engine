@@ -54,9 +54,9 @@ flowchart LR
   CLI[cse CLI / GitHub Actions cron] --> COL
 ```
 
-## Real run (100 seeded companies)
+## Real run (100 seeded companies, Milestone A baseline)
 
-Measured on Postgres 16, 2026-11-29, `cse run --llm-top 20`, no API keys (Claude Pro login only):
+The first end-to-end run, before change detection and the evaluation work below. Measured on Postgres 16, 2026-11-29, `cse run --llm-top 20`, no API keys (Claude Pro login only):
 
 | Metric | Result |
 |---|---|
@@ -75,29 +75,29 @@ Measured on Postgres 16, 2026-11-29, `cse run --llm-top 20`, no API keys (Claude
 | Immediate re-run (idempotency check) | 0 new signals, 0 accounts re-scored, 0 LLM calls, 0 CRM writes (100/100 skipped as unchanged) |
 | Wall time | 5 min 59 s (collection ~1 min; the rest is ~16 s per Claude call) |
 
-Honest read: the hand-set rules saturate (the mean rules score on the top 20 is 92.2), which is exactly why
-Milestone B adds a labelled evaluation harness.
+Honest read: the hand-set rules saturated (30% hot), which is why the evaluation harness below exists.
 
 ## Sample alert
 
-See [`reports/sample_alert.md`](reports/sample_alert.md), a real output. Excerpt:
+See [`reports/sample_alert.md`](reports/sample_alert.md), a real output from the B3 run. Every Claude-written reason in it was
+verified against stored signals (`python scripts/check_alert.py`: 58 of 58 reasons supported, no trend claims). Excerpt:
 
-> ### 1. Ebury (`ebury.com`) - score 88 (hot)
-> *GB / Fintech* · frameworks: ISO 27001, SOC 2, GDPR, DORA, NIS2
-> 
+> ### 1. Ledger (`ledger.com`) - score 84 (hot)
+> *FR / Fintech* · frameworks: ISO 27001, SOC 2, DORA, NIS2
+>
 > **Why call today**
-> - DORA (9 mentions) is a binding EU fintech regulation with a 2025 deadline, signalling active remediation programme
-> - ISO 27001 (8) and SOC 2 (7) co-appear, indicating multi-framework audit burden that automation directly reduces
-> - Two open Senior Internal Audit Manager – IT & Information Security roles signal scale-up of assurance function
-> - Active hiring of Compliance Officer, Information Security Manager, and Senior Cloud Security Specialist confirms funded, in-flight compliance build-out
-> - High hiring velocity (170) across 171 open roles points to rapid growth requiring scalable compliance infrastructure
-> 
+> - Active 'Head of GRC & Assurance' role signals a dedicated compliance programme is being built or expanded
+> - All four target frameworks (ISO 27001, SOC 2, DORA, NIS2) appear explicitly in security job postings
+> - 5 concurrent senior security hires indicate a broad, funded security investment, not isolated headcount
+> - French fintech classification makes DORA and NIS2 regulatory obligations, not optional — compliance is mandatory
+> - Absence of a trust page despite active compliance framework hiring suggests the programme is mid-build, an ideal entry point for tooling
+>
 > **Evidence**
-> - [SOC 2: "…of cloud environments with regulatory and compliance requirements (e.g., GDPR, SOC 2, PCI DSS, ISO 27001), wo"](https://job-boards.eu.greenhouse.io/ebury/jobs/5047700101)
-> - [GDPR: "…alignment of cloud environments with regulatory and compliance requirements (e.g., GDPR, SOC 2, PCI DSS, ISO "](https://job-boards.eu.greenhouse.io/ebury/jobs/5047700101)
-> - [ISO 27001: "…environments with regulatory and compliance requirements (e.g., GDPR, SOC 2, PCI DSS, ISO 27001), working wit"](https://job-boards.eu.greenhouse.io/ebury/jobs/5032674101)
-> 
-> **Next action:** Engage the Information Security Manager or Head of Compliance with a DORA-readiness briefing that maps overlapping ISO 27001 and SOC 2 controls to demonstrate immediate audit-effort reduction.
+> - [ISO 27001: "…the quality of the risk register and the records of risk acceptance. - Manage the ISO 27001 programme and pre"](https://jobs.ashbyhq.com/ledger/1b09c6a3-98ce-4c45-8ae4-7fed697acf06)
+> - [SOC 2: "…and the records of risk acceptance. - Manage the ISO 27001 programme and prepare SOC 2 readiness. - Translate"](https://jobs.ashbyhq.com/ledger/1b09c6a3-98ce-4c45-8ae4-7fed697acf06)
+> - [DORA: "…SOC 2 readiness. - Translate the legal requirements identified by Legal, including DORA, MiCA and NIS2, into "](https://jobs.ashbyhq.com/ledger/1b09c6a3-98ce-4c45-8ae4-7fed697acf06)
+>
+> **Next action:** Reach out to the incoming Head of GRC & Assurance with a DORA + ISO 27001 automation pitch, positioning the tool as infrastructure for the compliance programme they are actively standing up.
 
 ## Reliability features
 
@@ -112,6 +112,29 @@ See [`reports/sample_alert.md`](reports/sample_alert.md), a real output. Excerpt
 | Alerting | failure alert on a failed run or collection error rate >= 25% (Markdown + Slack) |
 | API | consistent JSON error envelope, request IDs, HMAC verification (constant-time), sliding-window rate limiter (429 + Retry-After) |
 | Schema | Alembic only; constraints (unique domain, `UNIQUE(account_id, role)`, score `CHECK 0..100`) and indexes |
+
+## Evaluation (read the caveats)
+
+`evals/` holds a 40-account gold set, a fixed 25 tuning / 15 held-out split and the full protocol (`evals/report.md`).
+
+| | Before | After |
+|---|---|---|
+| Rules macro-F1, tuning split (25) | 0.58 | 0.80 |
+| Rules macro-F1, held-out split (15) | 0.80 | 0.94 |
+| Hot share of all 100 accounts | 30% | 19% |
+| `enterprise_language` signals (false-positive fix) | 879 on 79 accounts | 47 on 26 accounts |
+| Claude Code vs rules on held-out (macro-F1) | n/a | 0.88 vs 0.94 |
+| Claude reasons backed by stored facts (live run) | not measured | 66% (54 of 161 dropped) |
+
+- **Gold labels were written by Claude, not a human** (the intended human reviewer was unavailable). A second, blind Claude
+  instance agreed on 39 of 40 (kappa 0.96), but both are the same model family reading the same guidelines.
+- **The held-out split is not clean**: the weight search never used it, but I read it repeatedly and wrote some extraction
+  rules after seeing those rows. Treat 0.94 as "consistent with the guidelines", not as accuracy on unseen accounts.
+- With 15 held-out rows one account moves accuracy by 7 points. A human labelling pass is the next step; `evals/to_review.csv`
+  is ready and `python scripts/make_eval_report.py` regenerates everything.
+- Every LLM reason must match stored facts (`scoring/factcheck.py`); unsupported reasons are dropped and, if none survive,
+  the chain falls back to the rules scorer. The checker verifies *facts* (frameworks, roles, counts, trust-page flags), not
+  legal claims such as "this makes DORA mandatory".
 
 ## Change detection ("why now")
 
@@ -220,7 +243,7 @@ scripts/  verify_seeds.py (one-off seed discovery)          .github/workflows/  
 
 - Job-post text is a *proxy* for intent. It is strong for "building a programme now" and weak for companies that buy
   compliance tooling without hiring for it.
-- The rules weights are hand-set; Milestone B replaces guesswork with an evaluation harness.
+- The rules weights were tuned on 25 Claude-labelled accounts (see Evaluation): good for sanity-checking, not a validated model.
 - The webhook rate limiter is per-process (fine for one API replica; a shared limiter would need Redis or a DB table).
 - Queue workers share Postgres only; there is no separate broker by design (see "Job queue").
 

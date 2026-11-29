@@ -1,259 +1,247 @@
 # Hot accounts - 2026-11-29
 
-Run #3: 100 accounts scored, 29 hot, 22 warm, 49 cold.
+100 accounts scored, 19 hot, 27 warm, 54 cold.
+Change history available for 100 of 100 accounts.
 
-### 1. Ebury (`ebury.com`) - score 88 (hot)
-*GB / Fintech* · frameworks: ISO 27001, SOC 2, GDPR, DORA, NIS2
 
-**Why call today**
-- DORA (9 mentions) is a binding EU fintech regulation with a 2025 deadline, signalling active remediation programme
-- ISO 27001 (8) and SOC 2 (7) co-appear, indicating multi-framework audit burden that automation directly reduces
-- Two open Senior Internal Audit Manager – IT & Information Security roles signal scale-up of assurance function
-- Active hiring of Compliance Officer, Information Security Manager, and Senior Cloud Security Specialist confirms funded, in-flight compliance build-out
-- High hiring velocity (170) across 171 open roles points to rapid growth requiring scalable compliance infrastructure
-
-**Evidence**
-- [SOC 2: "…of cloud environments with regulatory and compliance requirements (e.g., GDPR, SOC 2, PCI DSS, ISO 27001), wo"](https://job-boards.eu.greenhouse.io/ebury/jobs/5047700101)
-- [GDPR: "…alignment of cloud environments with regulatory and compliance requirements (e.g., GDPR, SOC 2, PCI DSS, ISO "](https://job-boards.eu.greenhouse.io/ebury/jobs/5047700101)
-- [ISO 27001: "…environments with regulatory and compliance requirements (e.g., GDPR, SOC 2, PCI DSS, ISO 27001), working wit"](https://job-boards.eu.greenhouse.io/ebury/jobs/5032674101)
-
-**Next action:** Engage the Information Security Manager or Head of Compliance with a DORA-readiness briefing that maps overlapping ISO 27001 and SOC 2 controls to demonstrate immediate audit-effort reduction.
-
-### 2. Thought Machine (`thoughtmachine.net`) - score 88 (hot)
-*GB / Fintech* · frameworks: ISO 27001, SOC 2, DORA, GDPR
+### 1. Ledger (`ledger.com`) - score 84 (hot)
+*FR / Fintech* · frameworks: ISO 27001, SOC 2, DORA, NIS2
 
 **Why call today**
-- ISO 27001 cited 7 times and SOC 2 cited 4 times across 35 job postings signals active multi-framework compliance programme
-- Dedicated compliance hiring: Risk & Compliance Analyst and Supplier & Third Party Risk Manager roles indicate a scaling GRC function
-- DORA cited twice — as a UK/EU fintech, regulatory deadline pressure makes automation urgent
-- Security Control Engineer roles (2 variants) suggest control-mapping work that compliance automation directly accelerates
-- Velocity of 30 against 35 total jobs indicates rapid headcount growth, compressing manual compliance capacity
+- Active 'Head of GRC & Assurance' role signals a dedicated compliance programme is being built or expanded
+- All four target frameworks (ISO 27001, SOC 2, DORA, NIS2) appear explicitly in security job postings
+- 5 concurrent senior security hires indicate a broad, funded security investment, not isolated headcount
+- French fintech classification makes DORA and NIS2 regulatory obligations, not optional — compliance is mandatory
+- Absence of a trust page despite active compliance framework hiring suggests the programme is mid-build, an ideal entry point for tooling
 
 **Evidence**
-- [ISO 27001: "…blogging, presentations, etc) - Awareness and experience of the Data Protection Act, ISO 27001 and PCI-DSS Be"](https://jobs.ashbyhq.com/thought-machine/04cb6076-8265-44d3-9aa6-5f8a2d4e371e)
-- [ISO 27001: "…blogging, presentations, etc) - Awareness and experience of the Data Protection Act, ISO 27001 and PCI-DSS Be"](https://jobs.ashbyhq.com/thought-machine/ab2745ac-35d2-4639-a957-fefbb2b17867)
-- [ISO 27001: "…the evidence necessary for the renewal of Thought Machine's certifications, including ISO27001, ISO22301, PCI"](https://jobs.ashbyhq.com/thought-machine/6f57383d-2c42-4e3b-a1ea-623f3b0ad5e5)
+- [ISO 27001: "…the quality of the risk register and the records of risk acceptance. - Manage the ISO 27001 programme and pre"](https://jobs.ashbyhq.com/ledger/1b09c6a3-98ce-4c45-8ae4-7fed697acf06)
+- [SOC 2: "…and the records of risk acceptance. - Manage the ISO 27001 programme and prepare SOC 2 readiness. - Translate"](https://jobs.ashbyhq.com/ledger/1b09c6a3-98ce-4c45-8ae4-7fed697acf06)
+- [DORA: "…SOC 2 readiness. - Translate the legal requirements identified by Legal, including DORA, MiCA and NIS2, into "](https://jobs.ashbyhq.com/ledger/1b09c6a3-98ce-4c45-8ae4-7fed697acf06)
 
-**Next action:** Reach out to the CISO or Head of GRC with a DORA + ISO 27001 dual-framework pitch, referencing their open Supplier & Third Party Risk Manager role as a conversation hook.
+**Next action:** Reach out to the incoming Head of GRC & Assurance with a DORA + ISO 27001 automation pitch, positioning the tool as infrastructure for the compliance programme they are actively standing up.
 
-### 3. Alan (`alan.com`) - score 88 (hot)
+### 2. Alan (`alan.com`) - score 83 (hot)
 *FR / Healthtech* · frameworks: ISO 27001, SOC 2, GDPR, DORA
 
 **Why call today**
-- Active GRC role open ('Security Engineer Junior - GRC') signals a compliance programme in build-out phase
-- ISO 27001 cited 5× and SOC 2 cited 2× across job postings indicate simultaneous multi-framework pursuit
-- 6 GDPR mentions combined with FR healthtech context (patient data) creates acute regulatory pressure
-- Three distinct compliance counsel/ops roles hiring in parallel points to rapid legal-compliance team scaling
-- DORA mention and 9 enterprise references suggest expansion into regulated financial or enterprise customer segments
+- Active GRC hiring with dedicated 'Security Engineer Junior - GRC' role and 5 additional compliance/legal ops titles signals a structured compliance programme
+- All four tracked frameworks (GDPR, ISO 27001, SOC 2, DORA) explicitly appear in security job descriptions, indicating multi-framework scope
+- Published trust page and security.txt confirm external compliance accountability already in place
+- French Healthtech operating under GDPR and likely HDS requirements creates acute regulatory pressure beyond standard B2B
 
 **Evidence**
-- [ISO 27001: "…room audiovisual equipment and room-booking revamp, the IT playbook for new offices, ISO 27001 / ACPR evidenc"](https://jobs.ashbyhq.com/alan/8ec3768e-13cf-4e92-ba14-5d2a9484227c)
-- [SOC 2: "…with Kandji specifically - Exposure to security compliance frameworks (ISO 27001, SOC 2, HDS), even just awar"](https://jobs.ashbyhq.com/alan/8ec3768e-13cf-4e92-ba14-5d2a9484227c)
 - [GDPR: "…that are as operationally complex as they are strategically critical: data breaches, GDPR rights requests, se"](https://jobs.ashbyhq.com/alan/8a96d4c9-c52c-4695-a584-aa0da4700e8a)
+- [ISO 27001: "…compliance - Cloudflare WARP, SaaS security controls - Maintain and strengthen our ISO 27001 certification an"](https://jobs.ashbyhq.com/alan/d64477e0-b805-4351-9151-1dcc048c3679)
+- [GDPR: "…formalities and affiliations (health/provident insurance, occupational health), GDPR compliance. - Operationa"](https://jobs.ashbyhq.com/alan/9ec16053-1a11-4a7f-8901-e6f4c727c57c)
 
-**Next action:** Reach out to the incoming GRC engineer and Legal & Compliance Ops hire with a ISO 27001 + GDPR evidence pack, positioning the platform as the operational layer under their new compliance function.
+**Next action:** Engage the Legal & Compliance Ops and GRC engineering contacts with a ISO 27001 + SOC 2 dual-framework automation pitch, leading with evidence control overlap and audit-readiness for the French healthtech regulatory stack.
 
-### 4. Bitpanda (`bitpanda.com`) - score 85 (hot)
+### 3. Ebury (`ebury.com`) - score 82 (hot)
+*GB / Fintech* · frameworks: DORA, ISO 27001, SOC 2, GDPR, NIS2
+
+**Why call today**
+- All five tracked frameworks (DORA, ISO 27001, SOC 2, GDPR, NIS2) explicitly appear in active security job postings
+- Fintech in GB with DORA (9 mentions) and NIS2 (2 mentions) signals active EU regulatory compliance burden
+- SOC 2 (7 mentions) alongside ISO 27001 (8 mentions) indicates multi-framework certification demand, a strong fit for automation
+- 171 total open roles with 4 enterprise mentions suggests scale and resource to invest in compliance tooling
+
+**Evidence**
+- [ISO 27001: "…environments with regulatory and compliance requirements (e.g., GDPR, SOC 2, PCI DSS, ISO 27001), working wit"](https://job-boards.eu.greenhouse.io/ebury/jobs/5032674101)
+- [SOC 2: "…of cloud environments with regulatory and compliance requirements (e.g., GDPR, SOC 2, PCI DSS, ISO 27001), wo"](https://job-boards.eu.greenhouse.io/ebury/jobs/5032674101)
+- [GDPR: "…alignment of cloud environments with regulatory and compliance requirements (e.g., GDPR, SOC 2, PCI DSS, ISO "](https://job-boards.eu.greenhouse.io/ebury/jobs/5032674101)
+
+**Next action:** Engage the Senior Internal Audit Manager - IT & Information Security and Information Security Manager with a DORA + ISO 27001 multi-framework automation pitch, emphasising audit evidence collection and control mapping across their active regulatory portfolio.
+
+### 4. Bitpanda (`bitpanda.com`) - score 82 (hot)
 *AT / Fintech* · frameworks: DORA, ISO 27001, SOC 2
 
 **Why call today**
-- 9 DORA job-posting mentions signal mandatory EU financial-resilience compliance under active pressure (enforcement live Jan 2025)
-- 7 ISO 27001 mentions alongside 6 concurrent security hires (SOC Analyst, Information Security Specialist x2, Senior Cyber Security Engineer) indicate a live certification programme
-- Trust page and security.txt confirm customer-facing compliance posture, raising internal audit cadence
-- Hiring velocity of 30 in regulated EU fintech amplifies near-term tooling demand to operationalise controls at scale
-- SOC 2 mentions (2) suggest US-market expansion driving cross-framework burden on the same security team
+- 9 DORA mentions across job postings — mandatory EU regulation for financial entities in force since Jan 2025, placing Bitpanda under active compliance obligation
+- 7 ISO 27001 mentions in open roles signals an active certification programme requiring ongoing evidence collection and control management
+- 6 open security roles explicitly listing DORA, ISO 27001, and SOC 2 as requirements indicate a live, multi-framework compliance workload
+- Trust page and security.txt both present, indicating a security programme mature enough to be a credible buyer
 
 **Evidence**
-- [DORA: "…teams, possessing working knowledge of the EU crypto regulatory landscape (MiCA, DORA, AML/CFT, sanctions scr"](https://job-boards.eu.greenhouse.io/bitpanda/jobs/5027189101)
-- [DORA: "…teams, possessing working knowledge of the EU crypto regulatory landscape (MiCA, DORA, AML/CFT, sanctions scr"](https://job-boards.eu.greenhouse.io/bitpanda/jobs/5027192101)
-- [DORA: "…teams, possessing working knowledge of the EU crypto regulatory landscape (MiCA, DORA, AML/CFT, sanctions scr"](https://job-boards.eu.greenhouse.io/bitpanda/jobs/5009827101)
+- [ISO 27001: "…teams to proactively eliminate risk, and support compliance initiatives including ISO 27001, PCI DSS and DORA"](https://job-boards.eu.greenhouse.io/bitpanda/jobs/4699355101)
+- [DORA: "…eliminate risk, and support compliance initiatives including ISO 27001, PCI DSS and DORA. Raise the security "](https://job-boards.eu.greenhouse.io/bitpanda/jobs/4699355101)
+- [DORA: "…with BCM, Disaster Recovery, crisis management, or regulatory frameworks such as DORA is a strong plus. What’"](https://job-boards.eu.greenhouse.io/bitpanda/jobs/5014940101)
 
-**Next action:** Reach out to the Head of Information Security with a DORA + ISO 27001 automation narrative, anchoring on the cost of manually evidencing controls across both frameworks with a rapidly scaling SOC team.
+**Next action:** Engage the Information Security team directly, leading with DORA operational resilience obligations and ISO 27001 evidence automation as the primary use cases given the absence of GRC headcount.
 
-### 5. Adyen (`adyen.com`) - score 84 (hot)
-*NL / Fintech* · frameworks: DORA, SOC 2, GDPR, PCI DSS
+### 5. Thought Machine (`thoughtmachine.net`) - score 78 (hot)
+*GB / Fintech* · frameworks: ISO 27001, SOC 2, DORA, GDPR
 
 **Why call today**
-- EU fintech directly subject to DORA (effective Jan 2025) with 2 explicit job-posting mentions
-- 3 SOC 2 references in postings indicate active enterprise certification pursuit
-- 10 compliance/risk-specific hiring titles (AML, CDD, Product Compliance, AI Tech Risk) signal a scaling compliance programme
-- Velocity of 230 combined with 233 open roles points to rapid growth outpacing manual compliance capacity
-- No trust page despite security.txt and heavy framework activity suggests gap automation could fill
+- ISO 27001 cited in 7 job postings, the highest framework frequency, indicating active certification work
+- SOC 2 appears in 4 postings, consistent with enterprise customer audit requirements in a fintech context
+- DORA referenced in 2 postings; as a UK-based fintech, digital operational resilience regulation applies directly
 
 **Evidence**
-- [DORA: "…knowledge of European and UK financial frameworks (PSD2/PSD3, CRD/CRR, EMD, MiCA, DORA, Conduct rules) and cr"](https://job-boards.greenhouse.io/adyen/jobs/8385727)
-- [DORA: "…knowledge of European and UK financial frameworks (PSD2/PSD3, CRD/CRR, EMD, MiCA, DORA, Conduct rules) and cr"](https://job-boards.greenhouse.io/adyen/jobs/8359573)
-- [SOC 2: "…Manage requests from auditors to ensure successful audit cycles (e.g. SOC1/SOC2 audits). Create a network and"](https://job-boards.greenhouse.io/adyen/jobs/8232627)
+- [ISO 27001: "…blogging, presentations, etc) - Awareness and experience of the Data Protection Act, ISO 27001 and PCI-DSS Be"](https://jobs.ashbyhq.com/thought-machine/ca8b40b1-7eb1-42c8-8564-2b6e26265ce0)
+- [ISO 27001: "…blogging, presentations, etc) - Awareness and experience of the Data Protection Act, ISO 27001 and PCI-DSS Be"](https://jobs.ashbyhq.com/thought-machine/04cb6076-8265-44d3-9aa6-5f8a2d4e371e)
+- [ISO 27001: "…blogging, presentations, etc) - Awareness and experience of the Data Protection Act, ISO 27001 and PCI-DSS Be"](https://jobs.ashbyhq.com/thought-machine/ab2745ac-35d2-4639-a957-fefbb2b17867)
 
-**Next action:** Contact the Product Compliance Manager or AI Tech Risk Officer with a DORA + SOC 2 automation pitch, anchoring on their evident scaling pressure and lack of a public trust page as evidence of unmet compliance infrastructure need.
+**Next action:** Engage the Risk & Compliance Analyst and Supplier & Third Party Risk Manager hires as primary champions, positioning automation around ISO 27001 evidence collection and SOC 2 continuous monitoring to accelerate what their current hiring volume suggests is an in-flight certification programme.
 
-### 6. Tide (`tide.co`) - score 84 (hot)
-*GB / Fintech* · frameworks: DORA, ISO 27001, SOC 2
+### 6. Mollie (`mollie.com`) - score 78 (hot)
+*NL / Fintech* · frameworks: DORA, NIS2, SOC 2, GDPR
 
 **Why call today**
-- DORA dominates with 11 job-posting mentions — a live regulatory deadline for UK/EU fintech
-- ISO 27001 (8) and SOC 2 (7) both present, indicating multi-framework compliance burden
-- Four active security hiring roles including Staff and Senior levels signal a scaling security function
-- Velocity of 90 and 94 open roles suggest rapid growth requiring automated compliance controls
-- Fintech in GB faces FCA + DORA obligations, raising urgency beyond voluntary frameworks
+- Dutch fintech payment processor subject to mandatory DORA compliance (Jan 2025 deadline) with DORA explicitly referenced in active job postings
+- All four target frameworks (DORA, NIS2, SOC 2, GDPR) appear in current security role descriptions, indicating a broad active compliance programme
+- Trust page and security.txt present, signalling an established compliance posture with external-facing accountability expectations
+- 4 open security roles spanning risk (Model Risk Officer, Merchant Risk Analyst) and regulatory functions — breadth consistent with multi-framework automation need
 
 **Evidence**
-- [DORA: "…of the team Driving the continuous improvement of the team performance as measured by DORA Securing the conti"](https://job-boards.greenhouse.io/tide/jobs/7570173003)
-- [DORA: "…of the team Driving the continuous improvement of the team performance as measured by DORA Securing the conti"](https://job-boards.greenhouse.io/tide/jobs/7569898003)
-- [DORA: "…of the team Driving the continuous improvement of the team performance as measured by DORA Securing the conti"](https://job-boards.greenhouse.io/tide/jobs/7570167003)
+- [SOC 2: "…to achieve successful outcomes in internal/external audits and certifications (PCI-DSS, SOC2, etc.), - Transl"](https://jobs.ashbyhq.com/mollie/adf05004-22c1-4449-adcb-8f7be3f19a79)
+- [GDPR: "…and security controls while ensuring adherence to relevant regulations (DORA, PSD2, GDPR, AI Act, CRA, NIS2, "](https://jobs.ashbyhq.com/mollie/adf05004-22c1-4449-adcb-8f7be3f19a79)
+- [DORA: "…implement risk and security controls while ensuring adherence to relevant regulations (DORA, PSD2, GDPR, AI A"](https://jobs.ashbyhq.com/mollie/adf05004-22c1-4449-adcb-8f7be3f19a79)
 
-**Next action:** Reach out to the CISO or Head of Security Engineering at Tide with a DORA-readiness angle, referencing their parallel ISO 27001/SOC 2 workloads to position automation as a force-multiplier for their growing security team.
+**Next action:** Reach out to the Senior Security Risk Officer and Regulatory Compliance Officer with a DORA + NIS2 automation pitch, leading with evidence control mapping across both frameworks to match Mollie's active regulatory priorities.
 
-### 7. IONOS (`ionos.com`) - score 84 (hot)
-*DE / SaaS* · frameworks: ISO 27001, NIS2, GDPR, DORA, TISAX
-
-**Why call today**
-- ISO 27001 cited 7 times across job postings, strongest signal of an active certification programme
-- NIS2 appears 5 times — as a German cloud/SaaS provider IONOS falls squarely in-scope for mandatory NIS2 compliance
-- 5 concurrent security hires including Senior Information Security Manager and Staff Information Security Professional indicate a programme build-out, not steady-state
-- Multi-framework footprint (DORA x2, TISAX x1) alongside GDPR signals cross-sector customer obligations driving audit complexity
-- Velocity of 40 combined with trust page and security.txt confirms compliance is a go-to-market asset, not just internal hygiene
-
-**Evidence**
-- [ISO 27001: "…in einer Produktionsumgebung. Vertrautheit mit NIS2 / BSIG oder ISO 27001. Hintergrund in DNS, E-Mail-Infrast"](https://job-boards.eu.greenhouse.io/ionos/jobs/4973996101)
-- [NIS2: "…oder Tool-Calling-Integrationen in einer Produktionsumgebung. Vertrautheit mit NIS2 / BSIG oder ISO 27001. Hi"](https://job-boards.eu.greenhouse.io/ionos/jobs/4973996101)
-- [ISO 27001: "…in einer Produktionsumgebung. Vertrautheit mit NIS2 / BSIG oder ISO 27001. Hintergrund in DNS, E-Mail-Infrast"](https://job-boards.eu.greenhouse.io/ionos/jobs/4990795101)
-
-**Next action:** Engage the Senior Information Security Manager hire with a NIS2 + ISO 27001 automation briefing, leading with evidence control consolidation and audit-readiness acceleration for a German cloud provider under active regulatory scrutiny.
-
-### 8. GetYourGuide (`getyourguide.com`) - score 83 (hot)
-*DE / SaaS* · frameworks: GDPR, ISO 27001, NIS2, SOC 2
-
-**Why call today**
-- +8 public job posts mention GDPR (1x)
-- +20 public job posts mention ISO 27001 (2x)
-- +12 public job posts mention NIS2 (1x)
-- +20 public job posts mention SOC 2 (2x)
-- +15 hiring 1 security/compliance role(s), e.g. 'Senior Security GRC Manager'
-
-**Evidence**
-- [ISO 27001: "…security compliance programs. Coordinate PCI DSS, SOX, ITGC, and NIS2 activities, plus ISO 27001 readiness. B"](https://jobs.ashbyhq.com/GetYourGuide/ef6a2804-2bfb-46b7-8b73-2a81d6e534c4)
-- [SOC 2: "…company. - Hands-on experience running at least two of ISO 27001, PCI DSS, SOX ITGC, SOC 2, or NIS2: owning c"](https://jobs.ashbyhq.com/GetYourGuide/ef6a2804-2bfb-46b7-8b73-2a81d6e534c4)
-- [NIS2: "…risk, and compliance for the Security team. You'll shape how we meet obligations like NIS2, PCI DSS, and SOX,"](https://jobs.ashbyhq.com/GetYourGuide/ef6a2804-2bfb-46b7-8b73-2a81d6e534c4)
-
-**Next action:** Call this week: open on GDPR, ISO 27001 audit readiness; ask who owns the programme today.
-
-### 9. Stripe (`stripe.com`) - score 82 (hot)
-*IE / Fintech* · frameworks: ISO 27001, SOC 2, GDPR, DORA
-
-**Why call today**
-- Active framework signal across 4 regimes: SOC 2 ×3, GDPR ×3, ISO 27001 ×2, DORA ×1 in live job postings
-- Dedicated compliance hiring: 'People Risk & Compliance Lead' and 'Corporate Security Infrastructure Project Manager, EMEA' indicate a structured programme
-- Irish-domiciled fintech faces mandatory DORA compliance, creating acute near-term deadline pressure
-- High job velocity (770) alongside 101 enterprise mentions signals rapid scaling that strains manual compliance workflows
-- Mature security posture (security.txt + trust page) confirms customer-facing compliance commitments already in place
-
-**Evidence**
-- [DORA: "…to maintain ongoing regulatory compliance operations for programs including the Digital Operational Resilienc"](https://stripe.com/jobs/search?gh_jid=8189018)
-- [GDPR: "…processes with AI technology. A working knowledge of data protection laws such as CCPA, GDPR, and HIPAA."](https://stripe.com/jobs/search?gh_jid=8335758)
-- [SOC 2: "…to fit an edge-first, multi-cloud architecture. Bridge Stripe's compliance frameworks (SOC 2, PCI DSS) with a"](https://stripe.com/jobs/search?gh_jid=8383464)
-
-**Next action:** Engage the Corporate Security Infrastructure Project Manager EMEA role as primary champion, leading with DORA readiness and SOC 2 continuous monitoring to align with active framework demand.
-
-### 10. N26 (`n26.com`) - score 82 (hot)
+### 7. N26 (`n26.com`) - score 78 (hot)
 *DE / Fintech* · frameworks: ISO 27001, SOC 2, DORA, GDPR
 
 **Why call today**
-- DORA (3 mentions) is a hard regulatory deadline for EU financial entities, driving active compliance programme
-- Active GRC hiring: 'ICT GRC – Risk & Compliance Manager' signals a maturing, structured compliance function
-- Multi-framework demand across ISO 27001, SOC 2, DORA, and GDPR (11 total mentions) indicates broad scope ripe for automation
-- High job velocity (20) with 27 open roles points to scaling operations and increased compliance workload
-- Trust page present confirms compliance is externally communicated, suggesting programme is past early stage
+- Open ICT GRC – Risk & Compliance Manager role explicitly references DORA and ISO 27001, signalling an active multi-framework GRC programme
+- DORA appears 3 times across job postings and directly in security role requirements; as a licensed EU fintech N26 faces mandatory DORA compliance
+- GDPR cited 4 times across postings, compounding the multi-framework compliance burden alongside ISO 27001 (2) and SOC 2 (2)
+- Three concurrent open GRC/compliance roles indicate headcount investment in compliance function, a common precursor to tooling procurement
+- Trust page present and ISO 27001 + SOC 2 in scope suggest external audit obligations that drive automation demand
 
 **Evidence**
 - [ISO 27001: "…regulatory requirements, such as MaRisk, BAIT, DORA and industry standards such as ISO 27001/27002, NIST, etc"](https://n26.com/en-eu/careers/positions/8169035?gh_jid=8169035)
 - [DORA: "…monitoring. Drive the maturity of the ICT Risk Management framework in adherence to DORA act. Proactively con"](https://n26.com/en-eu/careers/positions/8169035?gh_jid=8169035)
 - [ISO 27001: "…professional certifications such as Certified Information Systems Auditor (CISA), ISO 27001 Lead Auditor, CIS"](https://n26.com/en-eu/careers/positions/8239610?gh_jid=8239610)
 
-**Next action:** Reach out to the ICT GRC / Risk & Compliance Manager hire with a DORA-readiness automation pitch, referencing N26's multi-framework exposure as the primary pain point.
+**Next action:** Engage the ICT GRC – Risk & Compliance Manager hire (or interim lead) with a DORA + ISO 27001 automation use-case, referencing N26's trust page commitments and the operational resilience deadline pressure.
 
-### 11. Flo Health (`flo.health`) - score 82 (hot)
-*GB / Healthtech* · frameworks: ISO 27001, SOC 2, GDPR
-
-**Why call today**
-- 5 open ISO 27001 and 5 SOC 2 job mentions signal active dual-framework compliance programme
-- Senior security hiring (VP of Security & Infrastructure, Security Architect) indicates compliance investment at leadership level
-- Healthtech in GB with GDPR mentions faces strict regulatory obligations on sensitive health data
-- High job velocity (20) and 29 open roles suggest rapid scaling requiring compliance automation to keep pace
-- Presence of trust page confirms customer-facing compliance posture and likely enterprise sales motion (4 enterprise mentions)
-
-**Evidence**
-- [GDPR: "…time zones Nice to have: Experience in regulated environments: health or personal data, GDPR, security assess"](https://job-boards.greenhouse.io/flohealth/jobs/8208044003)
-- [ISO 27001: "…millions of people who use our women’s health app. You’ll support our SOC 2 Type II and ISO 27001 programs an"](https://job-boards.greenhouse.io/flohealth/jobs/7821390003)
-- [SOC 2: "…platform for the millions of people who use our women’s health app. You’ll support our SOC 2 Type II and ISO "](https://job-boards.greenhouse.io/flohealth/jobs/7821390003)
-
-**Next action:** Engage VP of Security & Infrastructure with a ROI-focused pitch on automating ISO 27001 and SOC 2 evidence collection, highlighting healthtech data-sensitivity use cases.
-
-### 12. Tandem Health (`tandemhealth.ai`) - score 82 (hot)
+### 8. Tandem Health (`tandemhealth.ai`) - score 78 (hot)
 *SE / Healthtech* · frameworks: ISO 27001, SOC 2, GDPR
 
 **Why call today**
-- Senior GRC Engineer actively hiring signals a formal compliance programme is being built now
-- ISO 27001 cited 2x and SOC 2 1x in job postings confirms active framework targeting
-- 13 enterprise mentions indicate compliance certifications are a sales-cycle requirement
-- Healthtech in Sweden carries compounded regulatory pressure: GDPR plus healthcare-sector obligations
-- Velocity of 70 with 76 open roles points to rapid scaling that manual compliance processes cannot sustain
+- Senior GRC Engineer role explicitly references ISO 27001 and SOC 2, signalling an active compliance build-out
+- Swedish healthtech handling patient data faces mandatory GDPR obligations and strong market pressure for ISO 27001
+- 4 concurrent security hires including a dedicated GRC engineer and a Privacy & Product legal counsel indicate a structured compliance programme
+- ISO 27001 appears in 2 job postings and SOC 2 in 1, confirming multiple framework targets in scope
 
 **Evidence**
-- [ISO 27001: "…particular degree, certification or GRC platform. BONUS POINTS - Experience with ISO 27001, C5, SOC 2 and oth"](https://jobs.ashbyhq.com/tandem-health/abda453c-bab5-46c4-ae7d-7b07e47a882e)
-- [SOC 2: "…certification or GRC platform. BONUS POINTS - Experience with ISO 27001, C5, SOC 2 and other security or qual"](https://jobs.ashbyhq.com/tandem-health/abda453c-bab5-46c4-ae7d-7b07e47a882e)
 - [ISO 27001: "…solid understanding of GDPR and information security and privacy frameworks, including ISO/IEC 27001 and 2770"](https://jobs.ashbyhq.com/tandem-health/8e781b9a-3058-4e30-80f1-910fabd20c32)
+- [ISO 27001: "…particular degree, certification or GRC platform. BONUS POINTS - Experience with ISO 27001, C5, SOC 2 and oth"](https://jobs.ashbyhq.com/tandem-health/abda453c-bab5-46c4-ae7d-7b07e47a882e)
+- [GDPR: "…and notices, procedures and assessment templates. - Support the General Counsel on GDPR and data protection a"](https://jobs.ashbyhq.com/tandem-health/8e781b9a-3058-4e30-80f1-910fabd20c32)
 
-**Next action:** Reach out to the incoming GRC Engineer hire or existing security leadership with an ISO 27001 automation demo framed around reducing manual evidence collection during rapid headcount growth.
+**Next action:** Reach out to the Senior GRC Engineer hire and Legal Counsel - Privacy and Product with a demo focused on ISO 27001 and SOC 2 evidence collection, positioning automation as an accelerator for a programme already in motion.
 
-### 13. Ledger (`ledger.com`) - score 82 (hot)
-*FR / Fintech* · frameworks: ISO 27001, SOC 2, NIS2, DORA
-
-**Why call today**
-- Active 'Head of GRC & Assurance' hire signals a formal, funded compliance programme underway
-- Fintech in FR makes DORA compliance mandatory with enforcement already active, creating urgent deadline pressure
-- NIS2 transposition in France adds a second regulatory forcing function alongside DORA
-- Four distinct frameworks appearing in job postings (ISO 27001, SOC 2, NIS2, DORA) indicate broad multi-standard scope ideal for automation
-- Velocity of 10 and five concurrent security-leadership roles suggest rapid security org build-out with budget allocated
-
-**Evidence**
-- [ISO 27001: "…the quality of the risk register and the records of risk acceptance. - Manage the ISO 27001 programme and pre"](https://jobs.ashbyhq.com/ledger/1b09c6a3-98ce-4c45-8ae4-7fed697acf06)
-- [SOC 2: "…and the records of risk acceptance. - Manage the ISO 27001 programme and prepare SOC 2 readiness. - Translate"](https://jobs.ashbyhq.com/ledger/1b09c6a3-98ce-4c45-8ae4-7fed697acf06)
-- [NIS2: "…- Translate the legal requirements identified by Legal, including DORA, MiCA and NIS2, into security controls"](https://jobs.ashbyhq.com/ledger/1b09c6a3-98ce-4c45-8ae4-7fed697acf06)
-
-**Next action:** Reach out to the incoming Head of GRC & Assurance with a DORA + ISO 27001 dual-framework automation pitch, emphasising time-to-audit reduction given the active hiring ramp.
-
-### 14. Quantexa (`quantexa.com`) - score 80 (hot)
-*GB / SaaS* · frameworks: GDPR, ISO 27001, SOC 2
+### 9. Flo Health (`flo.health`) - score 78 (hot)
+*GB / Healthtech* · frameworks: ISO 27001, SOC 2, GDPR
 
 **Why call today**
-- +8 public job posts mention GDPR (1x)
-- +20 public job posts mention ISO 27001 (1x)
-- +20 public job posts mention SOC 2 (1x)
-- +20 hiring 2 security/compliance role(s), e.g. 'Industry Lead - Defence & National Security - EMEA'
-- +10 enterprise/procurement language in postings
+- ISO 27001 and SOC 2 each appear 5 times in job postings, indicating an active, multi-framework compliance programme
+- Senior security hiring (VP of Security & Infrastructure, Security Architect, Lead Security Engineer) signals deliberate investment in compliance infrastructure
+- GB-based healthtech handling sensitive health data faces mandatory GDPR obligations alongside voluntary ISO 27001 and SOC 2 certifications
+- Published trust page and security.txt reflect customer-facing compliance commitments, typical of vendors pursuing enterprise deals
 
 **Evidence**
+- [SOC 2: "…platform for the millions of people who use our women’s health app. You’ll support our SOC 2 Type II and ISO "](https://job-boards.greenhouse.io/flohealth/jobs/7821390003)
+- [ISO 27001: "…behind privacy features such as our TIME-recognised "Anonymous Mode", and keep us SOC2, ISO 27001 and ISO 277"](https://job-boards.greenhouse.io/flohealth/jobs/8203045003)
+- [SOC 2: "…behind privacy features such as our TIME-recognised "Anonymous Mode", and keep us SOC2, ISO 27001 and ISO 277"](https://job-boards.greenhouse.io/flohealth/jobs/8203045003)
+
+**Next action:** Engage the incoming VP of Security & Infrastructure with a proof-of-concept focused on ISO 27001 and SOC 2 evidence collection, positioning automation as the scalable alternative to manual compliance work by the security engineering team.
+
+### 10. Helsing (`helsing.ai`) - score 74 (hot)
+*DE / SaaS* · frameworks: ISO 27001, NIS2, DORA, GDPR
+
+**Why call today**
+- ISO 27001 appears in 3 job postings and explicitly in security role requirements, indicating an active certification programme
+- DORA and GDPR also present in open security roles, pointing to a multi-framework compliance workload
+- Absence of a trust page or security.txt suggests compliance infrastructure is still maturing, creating immediate tooling demand
+
+**Evidence**
+- [GDPR: "…from the ground up. Working within the Legal team, you will be the go-to adviser on the GDPR, the AI Act and "](https://helsing.ai/jobs/4996521101?gh_jid=4996521101)
+- [NIS2: "…bullet points. Nice to Have Advise on emerging digital regulation such as the AI Act, NIS2 and DORA, or hold "](https://helsing.ai/jobs/4996521101?gh_jid=4996521101)
+- [DORA: "…points. Nice to Have Advise on emerging digital regulation such as the AI Act, NIS2 and DORA, or hold further"](https://helsing.ai/jobs/4996521101?gh_jid=4996521101)
+
+**Next action:** Engage the Security Manager and Legal Counsel IT & Privacy hires with a multi-framework pitch centred on ISO 27001 and NIS2 readiness, emphasising automated evidence collection for defence-sector SaaS obligations.
+
+### 11. Quantexa (`quantexa.com`) - score 74 (hot)
+*GB / SaaS* · frameworks: ISO 27001, SOC 2, GDPR
+
+**Why call today**
+- Active GRC hiring (Senior GRC Analyst) signals a live compliance programme with operational budget
+- All three target frameworks (ISO 27001, SOC 2, GDPR) explicitly referenced in security role postings
+- SaaS enterprise vendor profile (enterprise_mentions: 1) typically requires multi-framework certification to close deals
+
+**Evidence**
+- [GDPR: "…software environments. Knowledge of privacy regulations (PIPEDA, GDPR) alongside security frameworks . Securi"](https://jobs.ashbyhq.com/quantexa/777c2c41-9225-4f95-8a8f-8bceb217f6b8)
 - [ISO 27001: "…external audits, certification activities and ongoing compliance assessments, including ISO/IEC 27001, SOC 2,"](https://jobs.ashbyhq.com/quantexa/777c2c41-9225-4f95-8a8f-8bceb217f6b8)
 - [SOC 2: "…certification activities and ongoing compliance assessments, including ISO/IEC 27001, SOC 2, PCI-DSS, NIST SP"](https://jobs.ashbyhq.com/quantexa/777c2c41-9225-4f95-8a8f-8bceb217f6b8)
-- [GDPR: "…software environments. Knowledge of privacy regulations (PIPEDA, GDPR) alongside security frameworks . Securi"](https://jobs.ashbyhq.com/quantexa/777c2c41-9225-4f95-8a8f-8bceb217f6b8)
 
-**Next action:** Call this week: open on GDPR, ISO 27001 audit readiness; ask who owns the programme today.
+**Next action:** Engage the incoming Senior GRC Analyst or their hiring manager with a multi-framework automation pitch covering ISO 27001, SOC 2, and GDPR, positioning on evidence collection and audit-readiness ahead of their next certification cycle.
 
-### 15. Snyk (`snyk.io`) - score 80 (hot)
-*GB / SaaS* · frameworks: DORA, GDPR, ISO 27001, NIS2
+### 12. Adyen (`adyen.com`) - score 72 (hot)
+*NL / Fintech* · frameworks: SOC 2, DORA, GDPR
+
+**What changed** (vs the snapshot 0.2 days earlier)
+- Security role no longer open: 'Compliance Officer - Financial & Data Integrity Programs'
 
 **Why call today**
-- +12 public job posts mention DORA (1x)
-- +8 public job posts mention GDPR (1x)
-- +20 public job posts mention ISO 27001 (1x)
-- +12 public job posts mention NIS2 (1x)
-- +20 hiring 2 security/compliance role(s), e.g. 'Senior Product Security Engineer'
+- SOC 2 appears in 3 job postings and DORA in 2, indicating active framework obligations
+- 20 security roles open signals a mature and expanding compliance programme
+- Fintech/payments sector in NL faces mandatory DORA compliance deadline, creating urgent automation demand
+- GDPR presence across postings confirms multi-framework compliance burden typical of automation buyers
 
 **Evidence**
-- [ISO 27001: "…Cloud Foundation Benchmark, and against the infrastructure controls in frameworks like ISO 27001 and NIST 800"](https://jobs.ashbyhq.com/Snyk/507a3707-d6bd-48c4-800f-429ecf40769e)
-- [GDPR: "…tooling - Nice to have: familiarity with European regulatory frameworks such as GDPR, NIS2, and DORA - Willin"](https://jobs.ashbyhq.com/Snyk/46abc49d-7e39-44d5-9f1f-34f2b5c6770e)
-- [NIS2: "…tooling - Nice to have: familiarity with European regulatory frameworks such as GDPR, NIS2, and DORA - Willin"](https://jobs.ashbyhq.com/Snyk/46abc49d-7e39-44d5-9f1f-34f2b5c6770e)
+- [DORA: "…knowledge of European and UK financial frameworks (PSD2/PSD3, CRD/CRR, EMD, MiCA, DORA, Conduct rules) and cr"](https://job-boards.greenhouse.io/adyen/jobs/8385727)
+- [DORA: "…knowledge of European and UK financial frameworks (PSD2/PSD3, CRD/CRR, EMD, MiCA, DORA, Conduct rules) and cr"](https://job-boards.greenhouse.io/adyen/jobs/8359573)
+- [SOC 2: "…Manage requests from auditors to ensure successful audit cycles (e.g. SOC1/SOC2 audits). Create a network and"](https://job-boards.greenhouse.io/adyen/jobs/8232627)
 
-**Next action:** Call this week: open on DORA, GDPR audit readiness; ask who owns the programme today.
+**Next action:** Engage the Product Compliance Manager or Regulatory Compliance Officer with a DORA + SOC 2 automation pitch, emphasising deadline pressure and cross-framework coverage.
+
+### 13. Satispay (`satispay.com`) - score 72 (hot)
+*IT / Fintech* · frameworks: DORA, GDPR, ISO 27001
+
+**Why call today**
+- Italian fintech subject to mandatory DORA with 4 framework mentions across job postings, signalling active operational resilience obligations
+- 3 open security/compliance roles including AML/CTF Compliance Officer and two Senior Regulatory Compliance Officers, indicating a live compliance programme
+- GDPR appearing 4 times in job postings alongside DORA in security role requirements shows overlapping framework burden ripe for automation
+
+**Evidence**
+- [GDPR: "…understanding of PSD2, DORA, AML, SEPA, CCD2, and broader EU financial frameworks (GDPR and MiFID II are a bo"](https://jobs.ashbyhq.com/satispay/655fbe27-210f-4a28-ae32-c1a017cefd3f)
+- [DORA: "…environment. - EU regulatory knowledge – Solid practical understanding of PSD2, DORA, AML, SEPA, CCD2, and br"](https://jobs.ashbyhq.com/satispay/655fbe27-210f-4a28-ae32-c1a017cefd3f)
+- [DORA: "…uptime, resilience and security for a payments system at scale, in line with PSD2/PSD3, DORA, PCI-DSS and Ban"](https://jobs.ashbyhq.com/satispay/c055743f-1113-4fad-950a-f02b1bd556af)
+
+**Next action:** Engage the Senior Regulatory Compliance Officer hire with a DORA-first narrative, highlighting automated evidence collection and control mapping across DORA, GDPR, and ISO 27001 to reduce manual overhead as the team scales across Italy and Luxembourg.
+
+### 14. Pliant (`getpliant.com`) - score 72 (hot)
+*DE / Fintech* · frameworks: ISO 27001, SOC 2, DORA
+
+**Why call today**
+- ISO 27001 and SOC 2 each appear twice in job postings, indicating active framework pursuit
+- DORA referenced in job postings — directly relevant as a German fintech subject to EU financial regulation
+- 9 security roles open out of 29 total headcount, a high security-to-total ratio
+- Security Engineer role explicitly lists ISO 27001, SOC 2, and DORA as requirements, confirming compliance scope
+- has_security_txt signals baseline security programme maturity; absence of trust page suggests certifications not yet published
+
+**Evidence**
+- [DORA: "…collection of audit-ready evidence for frameworks like PCI DSS, ISO 27001, SOC 2, and DORA. - Support vulnera"](https://jobs.ashbyhq.com/pliant/a0b4660b-2bc6-4e40-addf-cf64072bf3ce)
+- [ISO 27001: "…just review code. BONUS POINTS - Compliance awareness: we operate under PCI DSS, ISO 27001, and SOC 2. - Fami"](https://jobs.ashbyhq.com/pliant/4e819d1b-9492-4778-b1e3-6a6fefb44d91)
+- [SOC 2: "…and compliance controls: Manage IAM, KMS, and access baselines that satisfy PCI DSS and SOC 2 without generat"](https://jobs.ashbyhq.com/pliant/4e819d1b-9492-4778-b1e3-6a6fefb44d91)
+
+**Next action:** Reach out to the Security Engineer or future CISO hire with a DORA + ISO 27001 bundled pitch, emphasizing evidence collection automation for fintech regulatory obligations.
+
+### 15. Tide (`tide.co`) - score 72 (hot)
+*GB / Fintech* · frameworks: DORA, ISO 27001, SOC 2
+
+**Why call today**
+- DORA cited 11 times across job postings — strongest single-framework signal, directly mandated for UK/EU fintechs under FCA scope
+- ISO 27001 (8 mentions) and SOC 2 (7 mentions) alongside DORA indicate a multi-framework compliance programme already in motion
+- 7 active security roles including Product Security Engineers and SOC Responders signals operational security investment that typically precedes or accompanies formal certification work
+
+**Evidence**
+- [DORA: "…of the team Driving the continuous improvement of the team performance as measured by DORA Securing the conti"](https://job-boards.greenhouse.io/tide/jobs/7570167003)
+- [ISO 27001: "…architecture, with the depth to form your own view of a cloud configuration ISO 27001 ISMS implementation, an"](https://job-boards.greenhouse.io/tide/jobs/8009092003)
+- [DORA: "…the entity's ICT risk management framework, digital operational resilience strategy, DORA obligations, cloud "](https://job-boards.greenhouse.io/tide/jobs/8009092003)
+
+**Next action:** Engage Tide's Head of Product Security or CISO with a DORA + ISO 27001 automation pitch, emphasising operational resilience documentation and evidence collection where their GRC capacity appears thin.
 

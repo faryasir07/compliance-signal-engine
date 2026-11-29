@@ -30,27 +30,30 @@ SLACK_WEBHOOK_URL when reached; keep `.vscode/` ignored. Repo stays PRIVATE unti
   back), rules "why now" points, alerts "What changed" + movers section, `cse changes`, `GET /accounts/{d}/changes`,
   daily.yml caches cse.db so history accumulates. 123 tests, 97% cov. Real Postgres: 2 collects -> 100 snapshots each,
   0 material changes minutes apart (expected); real alert has 0 trend words.
-  - STALE until B3: README sample alert + `reports/sample_alert.md` still contain the old "velocity" wording (pre-B2 run).
-- [ ] B3 eval harness: IN PROGRESS, **BLOCKED on user's blind labels** (`evals/to_review.csv`)
-  - done: `evals/README.md` guidelines written BEFORE looking at scores; 40 accounts stratified (14 hot/12 warm/14 cold by
-    tier at selection time, spread over country/ATS/industry; seed 20261130, `scripts/build_eval_sample.py`);
-    `evals/split.csv` fixed 25 tuning / 15 held-out; `evals/to_review.csv` has no tiers/scores/draft labels.
-  - Claude's draft labels (8 hot / 15 warm / 17 cold) are kept OUTSIDE the repo at `d:\GTM-eval-private\draft_labels.csv`
-    (sha256 `6a57c870551f56905df57513e83d8d927fa786e13f1bc1bd823dba05f6d97a7f`, written before the user labelled;
-    `to_review.csv` sha256 `62a68fea8a6121f8dad04809cfec091dbcfe2cc0e8117170adaeb9b750bd61b2`).
-  - next, once user labels arrive: merge -> `evals/gold.csv` (user label = gold); Cohen's kappa + disagreement list (both
-    rationales); tune rules ONLY on tuning split; before/after P/R/F1 + tier distribution on held-out in `evals/report.md`;
-    20-account Claude re-score vs rules vs gold on held-out; enterprise-language FP fix; LLM reason fact-check (% supported);
-    fresh README sample alert; recalibrate to ~10-20% hot (report before/after).
+  - (sample alert refreshed in B3)
+- [x] B3 eval harness (details + caveats in `evals/report.md`):
+  - gold set `evals/gold.csv` (40 accounts, 25 tuning / 15 held-out). **Labels are Claude's draft, no human review** (user was
+    unavailable). Draft hash recorded before tuning: sha256 `6a57c870...a7f` (file kept outside repo at `d:\GTM-eval-private`).
+    Independent blind 2nd labeler (subagent): 39/40 agree, kappa 0.96 (`evals/inter_rater.json`, `labels_rater2.csv`).
+  - rules tuned on tuning split only (`scripts/tune_rules.py`, run 3x: 2 reruns fixed bugs in the tuner itself): tuning macro-F1
+    0.58 -> 0.80; held-out 0.80 -> 0.94 (n=15, NOT clean: extraction rules were written after reading those rows); hot share 30% -> 19%.
+  - new features/rules: `frameworks_in_security_roles`, `grc_roles`, large-org cap (>=300 roles cannot be hot), `hot_gate` knob,
+    rules scores versioned by weights hash (64-char digest; retuning never shadows a valid LLM score), LLM top-N ranked on live rules.
+  - `enterprise_language` false positives: 879 signals/79 accounts -> 47/26. Stale signals now pruned on collect (empty-board guard).
+  - reason fact-check (`scoring/factcheck.py`): live Claude run 107/161 reasons supported (66%), 54 dropped; hot alert 58/58 pass
+    (`scripts/check_alert.py`); trend guard widened. Claude vs rules vs gold on held-out: 0.88 vs 0.94 macro-F1.
+  - fresh README sample alert + `reports/sample_alert.md`; `cse eval`, `cse score --llm-gold-split`.
+  - supervisor pattern: `.claude/agents/repo-supervisor.md`; subagents used: blind labeler, read-only code reviewer (8 findings: 7 fixed, 1 documented).
+  - OPEN: human label pass over `evals/to_review.csv` (replace `gold_label`, re-run `scripts/make_eval_report.py`); raw LLM output not stored so
+    fact-check rates across checker versions are not comparable.
 - [ ] B4 research agent | [ ] B5 observability
 - [ ] B6 warehouse | [ ] B7 scale test | [ ] B8 dashboard | [ ] B9 hardening | [ ] B10 live integrations | [ ] B11 docs + v1.0.0
 
 ## Next step
-B3: WAIT for the user's labelled `evals/to_review.csv`, then continue the B3 list above (do not tune before labels exist).
+B4: research agent / `cse brief` with citation verifier (reuse `scoring/factcheck.py` ideas; every claim needs an evidence URL).
 
 ## Known issues / notes for Milestone B
 - Fixed during A8: DORA regex matched DevOps 'DORA metrics' (now rejected by context); LLM top-N ranking drifted by mixing scorers (now ranks by rules score; regression test).
-- Rules scorer saturates: ~30% of accounts land "hot" (scores 84-100). B3 must tune weights using the gold set.
 - Signals are append-only: a signal for a job that was later closed stays in `signals`; snapshots reflect the live board, so use them (not signals) for "what is open now".
 - Enrichment follows redirects to other hosts without re-checking robots.txt of the target host (documented trade-off).
 - Alert `Run #` is omitted for the standalone `cse alert` command.

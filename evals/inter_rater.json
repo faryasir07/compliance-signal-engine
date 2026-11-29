@@ -1,0 +1,16 @@
+{
+ "n": 40,
+ "agree": 39,
+ "kappa": 0.9605911330049262,
+ "kappa_weighted": 0.9685039370078741,
+ "disagreements": [
+  {
+   "domain": "ouraring.com",
+   "split": "tuning",
+   "draft": "hot",
+   "draft_note": "Compliance Engineer producing SOC 2/SOX audit evidence plus a security engineer role; ~99 roles",
+   "labeler2": "warm",
+   "labeler2_note": "compliance engineer for SOC 2 evidence but 99 roles and thin corroboration; torn so lower"
+  }
+ ]
+}

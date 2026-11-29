@@ -36,10 +36,32 @@ SECURITY_TITLE_EXCLUDE = re.compile(
     r"\b(sales|account executive|sdr|bdr|recruit|marketing)\b", re.I
 )
 
+# Buyer-side security/compliance diligence wording only. Sales copy ("enterprise customers"),
+# bare "procurement", and generic "regulated industries" describe someone else's needs: excluded.
 ENTERPRISE_PATTERNS = re.compile(
-    r"(enterprise (?:customers?|clients?|deals?|sales)|security questionnaires?|"
-    r"vendor (?:risk|assessments?|security reviews?)|procurement|customer trust|"
-    r"regulated (?:industr(?:y|ies)|customers?)|audit(?:s|ed)? readiness|third[\s-]party risk)",
+    r"(security questionnaires?|due diligence questionnaires?|"
+    r"(?:vendor|supplier|third[\s-]party) (?:security|risk) "
+    r"(?:assessments?|reviews?|management|managers?|questionnaires?|due diligence)|"
+    r"\bTPRM\b|"
+    r"(?:customer|client)s?[' ]? (?:security|compliance) (?:reviews?|requirements?|audits?)|"
+    r"audit[\s-]?readiness|audits? readiness)",
+    re.I,
+)
+# Job families whose text talks about procurement/sales as their *work*, not as a compliance need.
+ENTERPRISE_TITLE_EXCLUDE = re.compile(
+    r"\b(procurement|purchas\w*|sourcing|buyer|supply chain|category manager|accounts? payable|"
+    r"sales|account (?:executive|manager)|business development|sdr|bdr|customer success|"
+    r"marketing|recruit\w*|talent)\b",
+    re.I,
+)
+GRC_TITLE = re.compile(
+    r"\b(grc|compliance|governance|assurance|audit|dpo|data protection|privacy|"
+    r"(?:third[\s-]party|information security|security|it) risk)\b",
+    re.I,
+)
+NON_SECURITY_COMPLIANCE = re.compile(
+    r"\b(aml|kyc|fraud|sanctions?|trade|credit|financial crime|ctf|cft|"
+    r"employee relations|accounting)\b",
     re.I,
 )
 
@@ -75,6 +97,11 @@ def _context(text: str, start: int, end: int, width: int = 90) -> str:
     return chunk
 
 
+def is_grc_role(title: str) -> bool:
+    """Dedicated governance/risk/compliance/privacy role (financial-crime compliance excluded)."""
+    return bool(GRC_TITLE.search(title)) and not NON_SECURITY_COMPLIANCE.search(title)
+
+
 def is_security_role(title: str) -> bool:
     return bool(SECURITY_TITLE.search(title)) and not SECURITY_TITLE_EXCLUDE.search(title)
 
@@ -103,7 +130,11 @@ def extract_signals(
                 break
         if is_security_role(post.title):
             out.append(SignalCandidate("security_hiring", post.url, post.title.strip()))
-        em = ENTERPRISE_PATTERNS.search(text)
+        em = (
+            None
+            if ENTERPRISE_TITLE_EXCLUDE.search(post.title)
+            else ENTERPRISE_PATTERNS.search(text)
+        )
         if em:
             out.append(
                 SignalCandidate(

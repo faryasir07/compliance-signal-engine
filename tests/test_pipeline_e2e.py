@@ -19,7 +19,7 @@ from cse.services.seed import load_seed
 from tests.conftest import fast_client_factory
 
 HOT_JOB = {
-    "title": "Head of Information Security",
+    "title": "Head of GRC and Information Security",
     "absolute_url": "https://boards.greenhouse.io/hot/jobs/1",
     "content": "&lt;p&gt;Lead our ISO 27001 and SOC 2 programme; answer security questionnaires from enterprise customers; GDPR.&lt;/p&gt;",
     "location": {"name": "Berlin"},

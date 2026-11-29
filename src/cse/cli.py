@@ -13,12 +13,14 @@ from sqlalchemy import func, select
 
 from cse.config import Settings, get_settings
 from cse.db import make_engine, make_session_factory, session_scope, upgrade_schema
+from cse.evals import evaluate_scorer, gold_inputs, load_gold
 from cse.jobs import JobQueue, Worker
 from cse.jobs.handlers import build_handlers
 from cse.jobs.scheduler import run_scheduler
 from cse.logging import configure_logging
 from cse.models import Account, Score
 from cse.repositories import AccountRepo, RunRepo, SnapshotRepo
+from cse.scoring import RulesScorer
 from cse.services import alerting
 from cse.services.collect import collect
 from cse.services.pipeline import Deps, create_run, execute_run
@@ -74,12 +76,25 @@ def collect_cmd(
 def score_cmd(
     llm_top: Annotated[int, typer.Option(help="Use the LLM chain for the top N accounts")] = 0,
     force: Annotated[bool, typer.Option(help="Re-score even if inputs are unchanged")] = False,
+    llm_gold_split: Annotated[
+        str | None, typer.Option(help="Also LLM-score gold accounts: tuning | held_out | all")
+    ] = None,
+    gold: Annotated[Path, typer.Option(help="Gold CSV")] = Path("evals/gold.csv"),
 ) -> None:
     """Score accounts (rules for all, LLM chain for the top N)."""
     settings, factory = _ctx()
     deps = Deps.from_settings(settings)
+    extra: frozenset[str] = frozenset()
+    if llm_gold_split:
+        if llm_gold_split not in ("tuning", "held_out", "all"):
+            raise typer.BadParameter("use tuning, held_out or all", param_hint="--llm-gold-split")
+        extra = frozenset(
+            r.domain
+            for r in load_gold(gold)
+            if llm_gold_split == "all" or r.split == llm_gold_split
+        )
     with session_scope(factory) as s:
-        _out(score_accounts(s, deps.chain, llm_top, force))
+        _out(score_accounts(s, deps.chain, llm_top, force, extra))
 
 
 @app.command("sync")
@@ -129,6 +144,36 @@ def run(
     _out(result)
     if result["status"] == "failed":
         raise typer.Exit(1)
+
+
+@app.command("eval")
+def eval_cmd(
+    gold: Annotated[Path, typer.Option(help="Gold CSV")] = Path("evals/gold.csv"),
+    split: Annotated[str | None, typer.Option(help="tuning | held_out (default: both)")] = None,
+    scorer: Annotated[str, typer.Option(help="rules | claude_code | anthropic_api")] = "rules",
+) -> None:
+    """Compare a scorer's tiers with the gold labels (precision/recall/F1, kappa, confusion)."""
+    _, factory = _ctx()
+    rows = load_gold(gold)
+    with session_scope(factory) as s:
+        inputs = gold_inputs(s, rows)
+        if scorer == "rules":
+            rs = RulesScorer()
+            tiers: dict[str, str] = {d: rs.score(i).tier for d, i in inputs.items()}
+        else:
+            stored = AccountRepo(s).latest_scores(scorer)
+            by_domain = {
+                a.domain: stored[a.id].tier for a in AccountRepo(s).all() if a.id in stored
+            }
+            tiers = {d: by_domain[d] for d in inputs if d in by_domain}
+            inputs = {d: i for d, i in inputs.items() if d in tiers}
+    splits = [split] if split else ["tuning", "held_out", None]
+    _out(
+        {
+            (sp or "all"): evaluate_scorer(rows, inputs, lambda i: tiers[i.domain], sp)
+            for sp in splits
+        }
+    )
 
 
 @app.command()

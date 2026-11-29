@@ -46,3 +46,4 @@ warn_unused_ignores = true
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = ["E501", "B017", "B011"]
+"scripts/*" = ["E501"]
