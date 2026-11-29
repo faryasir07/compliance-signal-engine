@@ -25,6 +25,7 @@ Public-signal pipeline: job-board APIs -> signals -> score -> CRM sync -> alerts
 - `dedup.py` domain + rapidfuzz | `committee.py` role inference
 - `scoring/` base, rules (explainable weights), llm (ClaudeCode CLI + Anthropic API), chain (fallback)
 - `crm/` LocalCRM, HubSpotCRM (v3) | `alerts/` MarkdownReport, SlackWebhook
+- `jobs/` store (all queue SQL, SKIP LOCKED claim, DLQ, schedules), worker (lease+heartbeat), scheduler, handlers
 - `services/` seed, collect, score, sync, alerting, leads (inbound routing), pipeline (orchestrates + runs table)
 - `api/` FastAPI app (request-id middleware, error envelope, HMAC webhook, rate limiter) | `cli.py` typer
 
@@ -40,6 +41,7 @@ Public-signal pipeline: job-board APIs -> signals -> score -> CRM sync -> alerts
 pytest --cov                       # tests + coverage (CI gate: 80%)
 ruff check src tests; ruff format src tests; mypy src
 cse seed | collect | score --llm-top 20 | sync | alert | run | status | serve | db-upgrade
+cse enqueue | worker [--scheduler] | scheduler | schedule NAME | queue | dlq [--requeue ID]
 docker compose up -d postgres      # then set CSE_DATABASE_URL=postgresql+psycopg://cse:cse@localhost:5432/cse
 ```
 Env vars: see `.env.example`. Default DB if unset: `sqlite:///./cse.db`.

@@ -26,5 +26,28 @@ services:
     ports: ["8000:8000"]
     volumes: [./reports:/app/reports]
 
+  # `docker compose up --scale worker=3` is safe: jobs are claimed with FOR UPDATE SKIP LOCKED.
+  worker:
+    build: .
+    command: ["cse", "worker"]
+    depends_on:
+      api: { condition: service_healthy }
+    environment: &jobenv
+      CSE_DATABASE_URL: postgresql+psycopg://cse:cse@postgres:5432/cse
+      HUBSPOT_TOKEN: ${HUBSPOT_TOKEN:-}
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    healthcheck: { disable: true }
+    volumes: [./reports:/app/reports]
+    stop_grace_period: 120s
+
+  scheduler:
+    build: .
+    command: ["cse", "scheduler"]
+    depends_on:
+      api: { condition: service_healthy }
+    environment: *jobenv
+    healthcheck: { disable: true }
+
 volumes:
   pgdata:

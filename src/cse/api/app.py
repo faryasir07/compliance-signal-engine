@@ -21,6 +21,7 @@ from cse.api.errors import ApiError, install_handlers
 from cse.api.ratelimit import RateLimiter
 from cse.config import Settings, get_settings
 from cse.db import make_engine, make_session_factory
+from cse.jobs import JobQueue
 from cse.logging import bind_request, clear_context, get_logger, new_id
 from cse.repositories import (
     AccountRepo,
@@ -174,6 +175,18 @@ def create_app(
         deps = deps_factory() if deps_factory else Deps.from_settings(settings)
         bg.add_task(execute_run, factory, deps, run_id, limit=limit)
         return schemas.RunStarted(run_id=run_id)
+
+    @app.get("/queue", tags=["queue"])
+    def queue_stats(s: SessionDep) -> dict[str, object]:
+        """Queue depth, oldest waiting job and dead-letter count."""
+        return JobQueue(s).stats()
+
+    @app.get("/queue/dead", tags=["queue"])
+    def dead_letters(s: SessionDep) -> list[dict[str, object]]:
+        return [
+            {"id": j.id, "kind": j.kind, "attempts": j.attempts, "error": j.last_error}
+            for j in JobQueue(s).dead()
+        ]
 
     @app.post("/webhooks/inbound-lead", response_model=schemas.LeadDecisionOut, tags=["webhooks"])
     async def inbound_lead(request: Request, s: SessionDep) -> schemas.LeadDecisionOut:

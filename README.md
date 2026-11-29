@@ -113,6 +113,29 @@ See [`reports/sample_alert.md`](reports/sample_alert.md), a real output. Excerpt
 | API | consistent JSON error envelope, request IDs, HMAC verification (constant-time), sliding-window rate limiter (429 + Retry-After) |
 | Schema | Alembic only; constraints (unique domain, `UNIQUE(account_id, role)`, score `CHECK 0..100`) and indexes |
 
+## Job queue, worker and scheduler
+
+Runs no longer have to live inside a web request or a cron shell: a small durable queue in Postgres (`jobs`, `schedules`)
+drives them. No broker to operate.
+
+| Concern | Behaviour |
+|---|---|
+| Claiming | `SELECT ... FOR UPDATE SKIP LOCKED` + conditional `UPDATE`; N workers never take the same job (proved with 4 OS processes x 200 jobs on Postgres 16: every job ran exactly once) |
+| Retries | exponential backoff (30 s base, 1 h cap, +/-25% jitter), `max_attempts` per job |
+| Dead-letter queue | exhausted or permanently-failed jobs go to status `dead`; `cse dlq` lists them, `cse dlq --requeue ID` replays one |
+| Crash safety | leases + heartbeat thread; a job whose worker died is reaped and counted as a failed attempt; a late result from a zombie worker is discarded |
+| De-duplication | `active_key` is UNIQUE while a job is queued/running, so a double-click or overlapping schedule cannot queue a second pipeline run |
+| Scheduler | interval schedules, one job per slot, no catch-up burst after downtime, safe with several scheduler replicas |
+| Shutdown | SIGTERM/SIGINT finish the current job, then exit |
+
+```powershell
+cse enqueue --rules-only          # queue a pipeline run (deduplicated)
+cse schedule nightly --every-minutes 1440 --rules-only
+cse worker --scheduler            # worker + scheduler in one process; or `cse worker` / `cse scheduler` separately
+cse queue; cse dlq                # depth, schedules, dead letters (also GET /queue, /queue/dead)
+docker compose up --scale worker=3
+```
+
 ## Data ethics (GDPR by design)
 
 - **Public, permitted sources only.** Official job-board APIs, plus `robots.txt`-respecting GETs of
@@ -180,7 +203,8 @@ scripts/  verify_seeds.py (one-off seed discovery)          .github/workflows/  
 - Job-post text is a *proxy* for intent. It is strong for "building a programme now" and weak for companies that buy
   compliance tooling without hiring for it.
 - The rules weights are hand-set; Milestone B replaces guesswork with an evaluation harness.
-- Single-process rate limiter and in-process background runs; a queue and worker are planned (Milestone B).
+- The webhook rate limiter is per-process (fine for one API replica; a shared limiter would need Redis or a DB table).
+- Queue workers share Postgres only; there is no separate broker by design (see "Job queue").
 
 ## Built with Claude Code
 

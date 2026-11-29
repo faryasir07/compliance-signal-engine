@@ -21,11 +21,15 @@ SLACK_WEBHOOK_URL when reached; keep `.vscode/` ignored. Repo stays PRIVATE unti
   - ci.yml green on first push: https://github.com/faryasir07/compliance-signal-engine/actions/runs/46265802313
   - daily.yml via workflow_dispatch, success: https://github.com/faryasir07/compliance-signal-engine/actions/runs/46265883603
   - note: Actions emit a Node 20 deprecation warning (checkout@v4, setup-python@v5, upload-artifact@v4); harmless, revisit in B9
-- [ ] B1 job queue | [ ] B2 change detection | [ ] B3 eval harness | [ ] B4 research agent | [ ] B5 observability
+- [x] B1 job queue: `jobs`/`schedules` tables (migration 0002), SKIP LOCKED claim, retries+backoff, DLQ, lease reaping,
+  scheduler, `cse enqueue|worker|scheduler|schedule|queue|dlq`, `/queue` endpoints, compose worker+scheduler.
+  97 tests, 97% cov. Real proof on Postgres 16: 4 processes x 200 jobs, each ran once (50/50/50/50).
+  Also fixed: structlog bound to a closed stderr after CliRunner (now resolves sys.stderr lazily).
+- [ ] B2 change detection | [ ] B3 eval harness | [ ] B4 research agent | [ ] B5 observability
 - [ ] B6 warehouse | [ ] B7 scale test | [ ] B8 dashboard | [ ] B9 hardening | [ ] B10 live integrations | [ ] B11 docs + v1.0.0
 
 ## Next step
-B1: Postgres job queue + worker (SKIP LOCKED, dead-letter queue, scheduler).
+B2: change detection (snapshots, run-over-run deltas, "why now"); replace bucketed velocity; no velocity claim without 2 snapshots.
 
 ## Known issues / notes for Milestone B
 - Fixed during A8: DORA regex matched DevOps 'DORA metrics' (now rejected by context); LLM top-N ranking drifted by mixing scorers (now ranks by rules score; regression test).

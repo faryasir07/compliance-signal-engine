@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import signal
+import threading
 from pathlib import Path
 from typing import Annotated
 
@@ -11,6 +13,9 @@ from sqlalchemy import func, select
 
 from cse.config import Settings, get_settings
 from cse.db import make_engine, make_session_factory, session_scope, upgrade_schema
+from cse.jobs import JobQueue, Worker
+from cse.jobs.handlers import build_handlers
+from cse.jobs.scheduler import run_scheduler
 from cse.logging import configure_logging
 from cse.models import Account, Score
 from cse.repositories import RunRepo
@@ -123,6 +128,106 @@ def run(
     _out(result)
     if result["status"] == "failed":
         raise typer.Exit(1)
+
+
+@app.command()
+def enqueue(
+    limit: Annotated[int | None, typer.Option()] = None,
+    llm_top: Annotated[int | None, typer.Option()] = None,
+    rules_only: bool = False,
+    no_enrich: bool = False,
+) -> None:
+    """Queue a pipeline job (deduplicated: one active pipeline job at a time)."""
+    _, factory = _ctx()
+    payload = {"limit": limit, "llm_top": llm_top, "rules_only": rules_only, "no_enrich": no_enrich}
+    with session_scope(factory) as s:
+        job, created = JobQueue(s).enqueue(
+            "pipeline",
+            {k: v for k, v in payload.items() if v not in (None, False)},
+            dedupe_key="pipeline",
+        )
+        _out({"job_id": job.id, "created": created, "status": job.status})
+
+
+@app.command()
+def worker(
+    lease: Annotated[float, typer.Option(help="Seconds before a silent job is reclaimed")] = 900,
+    poll: Annotated[float, typer.Option(help="Idle poll interval, seconds")] = 2.0,
+    max_jobs: Annotated[int | None, typer.Option(help="Exit after N jobs")] = None,
+    scheduler: Annotated[bool, typer.Option(help="Also run the scheduler in this process")] = False,
+) -> None:
+    """Run a queue worker (SIGINT/SIGTERM finish the current job, then exit)."""
+    settings, factory = _ctx()
+    stop = threading.Event()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, lambda *_: stop.set())
+    if scheduler:
+        threading.Thread(target=run_scheduler, args=(factory, stop), daemon=True).start()
+    w = Worker(factory, build_handlers(settings, factory), lease_seconds=lease, poll_interval=poll)
+    typer.echo(f"worker {w.worker_id} started")
+    _out({"jobs_processed": w.run_forever(stop, max_jobs)})
+
+
+@app.command("scheduler")
+def scheduler_cmd(interval: float = 15.0) -> None:
+    """Run the scheduler loop (enqueues due schedules)."""
+    _, factory = _ctx()
+    stop = threading.Event()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(sig, lambda *_: stop.set())
+    run_scheduler(factory, stop, interval)
+
+
+@app.command("schedule")
+def schedule_cmd(
+    name: str,
+    every_minutes: Annotated[int, typer.Option(min=1)] = 1440,
+    rules_only: bool = False,
+    llm_top: Annotated[int | None, typer.Option()] = None,
+) -> None:
+    """Create/update an interval schedule for the pipeline job (default: daily)."""
+    _, factory = _ctx()
+    payload = {k: v for k, v in {"rules_only": rules_only, "llm_top": llm_top}.items() if v}
+    with session_scope(factory) as s:
+        sch = JobQueue(s).upsert_schedule(name, "pipeline", every_minutes * 60, payload)
+        _out({"name": sch.name, "every_minutes": every_minutes, "next_run_at": sch.next_run_at})
+
+
+@app.command("queue")
+def queue_cmd() -> None:
+    """Queue depth, DLQ size and schedules."""
+    _, factory = _ctx()
+    with session_scope(factory) as s:
+        q = JobQueue(s)
+        _out(
+            {
+                **q.stats(),
+                "schedules": [
+                    {"name": x.name, "every_s": x.interval_seconds, "next": x.next_run_at}
+                    for x in q.schedules()
+                ],
+            }
+        )
+
+
+@app.command("dlq")
+def dlq_cmd(
+    requeue: Annotated[int | None, typer.Option(help="Re-queue this dead job id")] = None,
+) -> None:
+    """List dead-lettered jobs, or re-queue one."""
+    _, factory = _ctx()
+    with session_scope(factory) as s:
+        q = JobQueue(s)
+        if requeue is not None:
+            job = q.requeue_dead(requeue)
+            _out({"requeued": job.id if job else None})
+            return
+        _out(
+            [
+                {"id": j.id, "kind": j.kind, "attempts": j.attempts, "error": j.last_error}
+                for j in q.dead()
+            ]
+        )
 
 
 @app.command()

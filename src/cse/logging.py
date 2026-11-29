@@ -9,6 +9,16 @@ import uuid
 import structlog
 
 
+class _LiveStderr:
+    """Resolve sys.stderr at write time, so a replaced or closed stream cannot break logging."""
+
+    def write(self, data: str) -> int:
+        return sys.stderr.write(data)
+
+    def flush(self) -> None:
+        sys.stderr.flush()
+
+
 def configure_logging(level: str = "INFO") -> None:
     logging.basicConfig(format="%(message)s", stream=sys.stderr, level=level.upper())
     logging.getLogger("httpx").setLevel(logging.WARNING)  # we log requests ourselves
@@ -21,7 +31,7 @@ def configure_logging(level: str = "INFO") -> None:
             structlog.processors.JSONRenderer(),
         ],
         wrapper_class=structlog.make_filtering_bound_logger(logging.getLevelName(level.upper())),
-        logger_factory=structlog.PrintLoggerFactory(file=sys.stderr),
+        logger_factory=structlog.PrintLoggerFactory(file=_LiveStderr()),  # type: ignore[arg-type]
         cache_logger_on_first_use=False,
     )
 
