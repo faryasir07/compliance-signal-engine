@@ -1,0 +1,48 @@
+[project]
+name = "compliance-signal-engine"
+version = "0.1.0"
+description = "Public-signal pipeline that finds, scores and routes European B2B accounts likely to need compliance automation."
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.110", "uvicorn>=0.29", "sqlalchemy>=2.0", "alembic>=1.13",
+  "pydantic>=2.6", "pydantic-settings>=2.2", "httpx>=0.27", "typer>=0.12",
+  "structlog>=24.1", "rapidfuzz>=3.6", "psycopg[binary]>=3.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-cov", "respx", "ruff", "mypy"]
+
+[project.scripts]
+cse = "cse.cli:app"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.coverage.run]
+source = ["cse"]
+omit = ["src/cse/cli.py"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_unused_ignores = true
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["E501", "B017", "B011"]

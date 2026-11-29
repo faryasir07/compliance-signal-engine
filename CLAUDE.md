@@ -1,0 +1,51 @@
+# compliance-signal-engine (`cse`)
+
+Work sample for Secfix's GTM Engineering team (ISO 27001 / SOC 2 / TISAX / GDPR automation for EU SMBs).
+Public-signal pipeline: job-board APIs -> signals -> score -> CRM sync -> alerts, plus an internal API.
+
+## Session protocol
+1. Read this file and PROGRESS.md first. Continue from the next unchecked item.
+2. After every phase: run tests, update PROGRESS.md, `git commit`, send one status line.
+3. Milestone A ends with a REPORT and a WAIT for the user to say "continue". Do not start Milestone B before that.
+4. Be efficient: focused code, no long explorations. Never leave a phase half-working.
+
+## Hard rules
+- No secrets in the repo (.env is ignored; `.env.example` has placeholders).
+- Data ethics: only public, permitted sources (official ATS job-board APIs; robots.txt-respecting GETs of
+  `/.well-known/security.txt`, `/trust`, `/security`). No LinkedIn, no logged-in scraping.
+  Contacts are ROLES only. Never store personal names/emails (the webhook model has no such fields and redacts free text).
+- Environment: Windows 11 + PowerShell, Python 3.12, `.venv`. No ANTHROPIC_API_KEY / HUBSPOT_TOKEN / SLACK_WEBHOOK_URL
+  by default -> local fallbacks (ClaudeCodeScorer via `claude -p`, LocalCRM, MarkdownReport).
+
+## Architecture (src/cse)
+- `config.py` pydantic-settings | `logging.py` structlog JSON (run_id/request_id) | `db.py` engine + alembic helpers
+- `models.py` SQLAlchemy 2 typed | `repositories.py` all SQL | `migrations/` Alembic (schema is created ONLY via Alembic)
+- `http.py` PoliteClient (retries+jitter, Retry-After, per-host pacing/concurrency, robots.txt)
+- `adapters/` Greenhouse/Lever/Ashby/Personio | `extraction.py` signals | `enrichment.py` security.txt/trust page
+- `dedup.py` domain + rapidfuzz | `committee.py` role inference
+- `scoring/` base, rules (explainable weights), llm (ClaudeCode CLI + Anthropic API), chain (fallback)
+- `crm/` LocalCRM, HubSpotCRM (v3) | `alerts/` MarkdownReport, SlackWebhook
+- `services/` seed, collect, score, sync, alerting, leads (inbound routing), pipeline (orchestrates + runs table)
+- `api/` FastAPI app (request-id middleware, error envelope, HMAC webhook, rate limiter) | `cli.py` typer
+
+## Conventions
+- Typed code, small modules, repository + service layers. Services take a `Session`; only the CLI/API own transactions.
+- Async only for network I/O; services call `asyncio.run` at the boundary. DB access is sync.
+- Idempotency everywhere: signals keyed by `content_hash`, scores skipped by `input_hash`, CRM by `external_id`.
+- Tests make no network calls (respx, mock subprocess). SQLite for tests; Postgres 16 via docker-compose by default.
+
+## Commands (PowerShell)
+```
+.\.venv\Scripts\Activate.ps1
+pytest --cov                       # tests + coverage (CI gate: 80%)
+ruff check src tests; ruff format src tests; mypy src
+cse seed | collect | score --llm-top 20 | sync | alert | run | status | serve | db-upgrade
+docker compose up -d postgres      # then set CSE_DATABASE_URL=postgresql+psycopg://cse:cse@localhost:5432/cse
+```
+Env vars: see `.env.example`. Default DB if unset: `sqlite:///./cse.db`.
+
+## Gotchas
+- Write files without BOM (PowerShell 5 `Set-Content -Encoding utf8` adds one; use the Write tool or .NET).
+- `from __future__ import annotations` + FastAPI: dependency aliases must live at module level, not inside `create_app`.
+- DORA regex must not match "DORA metrics" (DevOps) - covered by a test.
+- Seeds were verified by `scripts/verify_seeds.py` (probes public ATS endpoints; candidates in `scripts/candidates.csv`).

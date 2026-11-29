@@ -1,0 +1,144 @@
+"""SQLAlchemy 2.x typed models. JSON columns keep the schema portable (Postgres + SQLite)."""
+
+from __future__ import annotations
+
+from datetime import UTC, datetime
+from typing import Any
+
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+
+def utcnow() -> datetime:
+    return datetime.now(UTC)
+
+
+class Base(DeclarativeBase):
+    type_annotation_map = {dict[str, Any]: JSON, list[str]: JSON}
+
+
+class Account(Base):
+    __tablename__ = "accounts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    domain: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    name: Mapped[str] = mapped_column(String(255))
+    country: Mapped[str | None] = mapped_column(String(2))
+    industry: Mapped[str | None] = mapped_column(String(64), index=True)
+    ats: Mapped[str | None] = mapped_column(String(32))
+    board_token: Mapped[str | None] = mapped_column(String(128))
+    source_url: Mapped[str | None] = mapped_column(String(512))
+    job_count: Mapped[int] = mapped_column(Integer, default=0)
+    has_security_txt: Mapped[bool | None] = mapped_column(Boolean)
+    has_trust_page: Mapped[bool | None] = mapped_column(Boolean)
+    last_collected_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow
+    )
+
+    contacts: Mapped[list[Contact]] = relationship(back_populates="account", cascade="all, delete")
+    signals: Mapped[list[Signal]] = relationship(back_populates="account", cascade="all, delete")
+
+
+class Contact(Base):
+    """Buying-committee ROLES only. No personal names, emails or profile URLs, by design."""
+
+    __tablename__ = "contacts"
+    __table_args__ = (UniqueConstraint("account_id", "role", name="uq_contact_account_role"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    account_id: Mapped[int] = mapped_column(
+        ForeignKey("accounts.id", ondelete="CASCADE"), index=True
+    )
+    role: Mapped[str] = mapped_column(String(128))
+    persona: Mapped[str] = mapped_column(String(64))
+
+    account: Mapped[Account] = relationship(back_populates="contacts")
+
+
+class Signal(Base):
+    __tablename__ = "signals"
+    __table_args__ = (Index("ix_signals_account_type", "account_id", "type"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id", ondelete="CASCADE"))
+    type: Mapped[str] = mapped_column(String(48))
+    framework: Mapped[str | None] = mapped_column(String(32))
+    evidence_url: Mapped[str | None] = mapped_column(String(1024))
+    snippet: Mapped[str | None] = mapped_column(Text)
+    detected_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    content_hash: Mapped[str] = mapped_column(String(64), unique=True)
+
+    account: Mapped[Account] = relationship(back_populates="signals")
+
+
+class Score(Base):
+    __tablename__ = "scores"
+    __table_args__ = (
+        CheckConstraint("score >= 0 AND score <= 100", name="ck_score_range"),
+        Index("ix_scores_account_created", "account_id", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id", ondelete="CASCADE"))
+    score: Mapped[int] = mapped_column(Integer)
+    tier: Mapped[str] = mapped_column(String(8), index=True)
+    frameworks: Mapped[list[str]] = mapped_column(JSON, default=list)
+    reasons: Mapped[list[str]] = mapped_column(JSON, default=list)
+    next_action: Mapped[str] = mapped_column(Text, default="")
+    scorer: Mapped[str] = mapped_column(String(32))
+    input_hash: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class CrmSync(Base):
+    __tablename__ = "crm_sync"
+    __table_args__ = (UniqueConstraint("account_id", "target", name="uq_crm_account_target"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id", ondelete="CASCADE"))
+    target: Mapped[str] = mapped_column(String(32))
+    external_id: Mapped[str | None] = mapped_column(String(128))
+    status: Mapped[str] = mapped_column(String(16))
+    synced_score_id: Mapped[int | None] = mapped_column(Integer)
+    last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    error: Mapped[str | None] = mapped_column(Text)
+
+
+class Run(Base):
+    __tablename__ = "runs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    kind: Mapped[str] = mapped_column(String(32))
+    started_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, index=True
+    )
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    status: Mapped[str] = mapped_column(String(16), default="running")
+    counts: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    errors: Mapped[list[str]] = mapped_column(JSON, default=list)
+
+
+class InboundLead(Base):
+    __tablename__ = "inbound_leads"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    payload: Mapped[dict[str, Any]] = mapped_column(JSON)
+    account_id: Mapped[int | None] = mapped_column(
+        ForeignKey("accounts.id", ondelete="SET NULL"), index=True
+    )
+    score: Mapped[int] = mapped_column(Integer, default=0)
+    routed_to: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

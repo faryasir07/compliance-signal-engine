@@ -1,0 +1,248 @@
+"""Repository layer: all SQL lives here; services and API never touch the ORM query API directly."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from cse.dedup import Company, normalize_domain
+from cse.extraction import SignalCandidate, content_hash
+from cse.models import Account, Contact, CrmSync, InboundLead, Run, Score, Signal, utcnow
+from cse.scoring.base import ScoreResult
+
+
+class AccountRepo:
+    def __init__(self, s: Session) -> None:
+        self.s = s
+
+    def upsert_company(self, c: Company) -> tuple[Account, bool]:
+        dom = normalize_domain(c.domain)
+        acc = self.s.scalar(select(Account).where(Account.domain == dom))
+        created = acc is None
+        if acc is None:
+            acc = Account(domain=dom, name=c.name)
+            self.s.add(acc)
+        acc.name, acc.country, acc.industry = c.name, c.country, c.industry
+        acc.ats, acc.board_token = c.ats, c.board_token
+        self.s.flush()
+        return acc, created
+
+    def get_by_domain(self, domain: str) -> Account | None:
+        return self.s.scalar(select(Account).where(Account.domain == normalize_domain(domain)))
+
+    def all(self) -> Sequence[Account]:
+        return self.s.scalars(select(Account).order_by(Account.id)).all()
+
+    def count(self) -> int:
+        return self.s.scalar(select(func.count(Account.id))) or 0
+
+    def latest_scores(self) -> dict[int, Score]:
+        sub = select(func.max(Score.id)).group_by(Score.account_id)
+        return {sc.account_id: sc for sc in self.s.scalars(select(Score).where(Score.id.in_(sub)))}
+
+    def list_with_scores(
+        self,
+        *,
+        tier: str | None = None,
+        country: str | None = None,
+        industry: str | None = None,
+        framework: str | None = None,
+        min_score: int | None = None,
+        q: str | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> tuple[list[tuple[Account, Score | None]], int]:
+        latest_id = (
+            select(func.max(Score.id))
+            .where(Score.account_id == Account.id)
+            .correlate(Account)
+            .scalar_subquery()
+        )
+        stmt = select(Account, Score).outerjoin(Score, Score.id == latest_id)
+        if tier:
+            stmt = stmt.where(Score.tier == tier)
+        if country:
+            stmt = stmt.where(Account.country == country.upper())
+        if industry:
+            stmt = stmt.where(func.lower(Account.industry) == industry.lower())
+        if min_score is not None:
+            stmt = stmt.where(Score.score >= min_score)
+        if q:
+            stmt = stmt.where(Account.name.ilike(f"%{q}%") | Account.domain.ilike(f"%{q}%"))
+        if framework:
+            stmt = stmt.where(
+                select(Signal.id)
+                .where(Signal.account_id == Account.id, Signal.framework == framework)
+                .correlate(Account)
+                .exists()
+            )
+        total = self.s.scalar(select(func.count()).select_from(stmt.order_by(None).subquery())) or 0
+        stmt = (
+            stmt.order_by(Score.score.desc().nulls_last(), Account.name).limit(limit).offset(offset)
+        )
+        rows: list[tuple[Account, Score | None]] = [(a, sc) for a, sc in self.s.execute(stmt).all()]
+        return rows, total
+
+
+class SignalRepo:
+    def __init__(self, s: Session) -> None:
+        self.s = s
+
+    def add_new(self, account_id: int, cands: Sequence[SignalCandidate]) -> int:
+        """Idempotent: signals are keyed by content_hash; re-runs insert nothing new."""
+        hashed = {content_hash(account_id, c): c for c in cands}
+        if not hashed:
+            return 0
+        existing = set(
+            self.s.scalars(select(Signal.content_hash).where(Signal.content_hash.in_(hashed)))
+        )
+        new = [(h, c) for h, c in hashed.items() if h not in existing]
+        for h, c in new:
+            self.s.add(
+                Signal(
+                    account_id=account_id,
+                    type=c.type,
+                    framework=c.framework,
+                    evidence_url=c.evidence_url[:1024],
+                    snippet=c.snippet[:1000],
+                    content_hash=h,
+                )
+            )
+        self.s.flush()
+        return len(new)
+
+    def for_account(self, account_id: int) -> Sequence[Signal]:
+        return self.s.scalars(
+            select(Signal)
+            .where(Signal.account_id == account_id)
+            .order_by(Signal.detected_at.desc())
+        ).all()
+
+
+class ContactRepo:
+    def __init__(self, s: Session) -> None:
+        self.s = s
+
+    def upsert_roles(self, account_id: int, roles: Sequence[tuple[str, str]]) -> int:
+        have = {
+            c.role: c
+            for c in self.s.scalars(select(Contact).where(Contact.account_id == account_id))
+        }
+        added = 0
+        for role, persona in roles:
+            if role in have:
+                have[role].persona = persona
+            else:
+                self.s.add(Contact(account_id=account_id, role=role, persona=persona))
+                added += 1
+        self.s.flush()
+        return added
+
+    def for_account(self, account_id: int) -> Sequence[Contact]:
+        return self.s.scalars(select(Contact).where(Contact.account_id == account_id)).all()
+
+
+class ScoreRepo:
+    def __init__(self, s: Session) -> None:
+        self.s = s
+
+    def latest(self, account_id: int) -> Score | None:
+        return self.s.scalar(
+            select(Score).where(Score.account_id == account_id).order_by(Score.id.desc()).limit(1)
+        )
+
+    def add(self, account_id: int, res: ScoreResult, scorer: str, input_hash: str) -> Score:
+        row = Score(
+            account_id=account_id,
+            score=res.score,
+            tier=res.tier,
+            frameworks=res.frameworks,
+            reasons=res.reasons,
+            next_action=res.next_action,
+            scorer=scorer,
+            input_hash=input_hash,
+        )
+        self.s.add(row)
+        self.s.flush()
+        return row
+
+
+class CrmSyncRepo:
+    def __init__(self, s: Session) -> None:
+        self.s = s
+
+    def get(self, account_id: int, target: str) -> CrmSync | None:
+        return self.s.scalar(
+            select(CrmSync).where(CrmSync.account_id == account_id, CrmSync.target == target)
+        )
+
+    def record(
+        self,
+        account_id: int,
+        target: str,
+        status: str,
+        external_id: str | None,
+        score_id: int | None,
+        error: str | None = None,
+    ) -> CrmSync:
+        row = self.get(account_id, target) or CrmSync(
+            account_id=account_id, target=target, status=status
+        )
+        row.status, row.error = status, error
+        if external_id:
+            row.external_id = external_id
+        if status == "synced":
+            row.last_synced_at, row.synced_score_id = utcnow(), score_id
+        self.s.add(row)
+        self.s.flush()
+        return row
+
+
+class RunRepo:
+    def __init__(self, s: Session) -> None:
+        self.s = s
+
+    def start(self, kind: str) -> Run:
+        run = Run(kind=kind, status="running")
+        self.s.add(run)
+        self.s.flush()
+        return run
+
+    def finish(self, run: Run, status: str, counts: dict[str, Any], errors: list[str]) -> Run:
+        run.status, run.counts, run.errors = status, counts, errors[:200]
+        run.finished_at = utcnow()
+        self.s.flush()
+        return run
+
+    def get(self, run_id: int) -> Run | None:
+        return self.s.get(Run, run_id)
+
+    def list(self, limit: int = 20) -> Sequence[Run]:
+        return self.s.scalars(select(Run).order_by(Run.id.desc()).limit(limit)).all()
+
+    def latest(self) -> Run | None:
+        return self.s.scalar(select(Run).order_by(Run.id.desc()).limit(1))
+
+
+class LeadRepo:
+    def __init__(self, s: Session) -> None:
+        self.s = s
+
+    def add(
+        self,
+        payload: dict[str, Any],
+        account_id: int | None,
+        score: int,
+        routed_to: str,
+        at: datetime | None = None,
+    ) -> InboundLead:
+        row = InboundLead(payload=payload, account_id=account_id, score=score, routed_to=routed_to)
+        if at:
+            row.created_at = at
+        self.s.add(row)
+        self.s.flush()
+        return row
