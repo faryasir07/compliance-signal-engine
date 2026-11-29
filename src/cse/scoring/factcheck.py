@@ -31,10 +31,54 @@ ROLE_TERMS = re.compile(
     r"information security (?:manager|officer|specialist)|head of (?:security|compliance|grc))\b",
     re.I,
 )
-QUOTED = re.compile(r"""['"“‘]([^'"”’]{4,90})['"”’]""")
+# a quote opens after a non-letter and closes before a non-letter, so apostrophes inside words
+# ("You've ... you'll") are not mistaken for quotation marks
+QUOTED = re.compile(r"""(?<![A-Za-z0-9])['"“‘]([^'"”’]{4,90})['"”’](?![A-Za-z0-9])""")
 NUM = re.compile(r"(?<![\w.])\d[\d,]*(?:\.\d+)?%?")
 YEAR = re.compile(r"^(?:19|20)\d\d$")
-NEG = re.compile(r"\b(no|not|without|lacks?|lacking|missing|absence|absent|none)\b", re.I)
+# "not only", "no doubt" and "no longer" are not absence claims
+NEG = re.compile(
+    r"\b(no(?!\s+(?:doubt|longer))|not(?!\s+only)|without|lacks?|lacking|missing|absence|absent|none)\b",
+    re.I,
+)
+# A number is only valid for the thing it counts: "N job posts" with one framework named must equal
+# that framework's count; "N open roles" must equal the job count; "N security postings" the
+# security-role count. (A cited snippet can still vouch for other numbers, e.g. snapshot deltas.)
+_NUM = r"(\d[\d,]*)"
+POSTS_OF_FW = re.compile(_NUM + r"\s+(?:public\s+)?(?:job\s+)?(?:posts?|postings?|ads?)\b", re.I)
+OPEN_ROLES = re.compile(
+    _NUM + r"\s+open\s+(?:public\s+)?(?:roles|jobs|positions|vacancies)\b", re.I
+)
+SEC_POSTINGS = re.compile(
+    _NUM + r"\s+(?:open\s+)?(?:security|compliance|security/compliance)\s+"
+    r"(?:postings?|roles?|jobs?|hires?)\b",
+    re.I,
+)
+
+
+def bound_number_problems(reason: str, inp: ScoringInput) -> list[str]:
+    out: list[str] = []
+    reason = re.sub(r"^\s*\+\d+\s", "", reason)  # rules-style "+12 ..." weight prefix
+    named = [fw for fw, pat in FRAMEWORK_PATTERNS.items() if pat.search(reason)]
+    for m in SEC_POSTINGS.finditer(reason):
+        n = int(m.group(1).replace(",", ""))
+        if n not in {inp.security_role_count, len(inp.security_hiring_titles)}:
+            out.append(f"{n} security postings does not match the stored count")
+    for m in OPEN_ROLES.finditer(reason):
+        n = int(m.group(1).replace(",", ""))
+        if inp.job_count and n != inp.job_count:
+            out.append(f"{n} open roles does not match the stored job count ({inp.job_count})")
+    if len(named) == 1:
+        for m in POSTS_OF_FW.finditer(reason):
+            if SEC_POSTINGS.search(reason[max(0, m.start() - 20) : m.end() + 20]):
+                continue
+            n = int(m.group(1).replace(",", ""))
+            have = inp.framework_counts.get(named[0])
+            if have is not None and n != have:
+                out.append(f"{n} posts for {named[0]} does not match its stored count ({have})")
+    return out
+
+
 UNTRACKED_FRAMEWORKS = re.compile(
     r"\b(HIPAA|PCI[\s\-]?DSS|NIST|ISO[\s/\-]*2?7701|CCPA|SOX|HITRUST|FISMA|MiCA|PSD\d|C5)\b", re.I
 )
@@ -107,7 +151,18 @@ def _numbers(text: str) -> list[float]:
     return out
 
 
-def check_reason(reason: str, inp: ScoringInput, require_anchor: bool = True) -> Check:
+def numbers_in_text(text: str) -> set[float]:
+    """Positive numbers a piece of evidence text states (used to let a citation vouch for them)."""
+    return {n for n in _numbers(text) if n >= 0}
+
+
+def check_reason(
+    reason: str,
+    inp: ScoringInput,
+    require_anchor: bool = True,
+    extra_numbers: frozenset[float] = frozenset(),
+    quote_sources: tuple[str, ...] = (),
+) -> Check:
     problems: list[str] = []
     anchors: list[str] = []
     titles = [t.lower() for t in inp.security_hiring_titles]
@@ -133,6 +188,8 @@ def check_reason(reason: str, inp: ScoringInput, require_anchor: bool = True) ->
         ql = q.lower().strip()
         if any(ql in t or t in ql for t in titles):
             anchors.append(f"title:{q}")
+        elif any(" ".join(ql.split()) in " ".join(src.lower().split()) for src in quote_sources):
+            anchors.append(f"quote:{q}")  # verbatim text from a cited snippet, not a role title
         else:
             problems.append(f"quoted role '{q}' is not an open security/compliance title")
 
@@ -150,8 +207,10 @@ def check_reason(reason: str, inp: ScoringInput, require_anchor: bool = True) ->
         else:
             problems.append(f"mentions role '{term}' but no such open role is stored")
 
-    allowed = allowed_numbers(inp)
-    for n in _numbers(reason):
+    problems += bound_number_problems(reason, inp)
+    allowed = allowed_numbers(inp) | set(extra_numbers)
+    # numbers inside quoted spans are verbatim role titles, already verified against stored titles
+    for n in _numbers(QUOTED.sub(" ", reason)):
         if n in allowed:
             anchors.append(f"number:{n:g}")
         else:

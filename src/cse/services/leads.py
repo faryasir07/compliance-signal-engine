@@ -6,7 +6,6 @@ emails/phone numbers are redacted from free text before anything is persisted.
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -14,11 +13,9 @@ from sqlalchemy.orm import Session
 
 from cse.dedup import normalize_domain
 from cse.extraction import FRAMEWORK_PATTERNS, is_security_role
+from cse.privacy import redact
 from cse.repositories import AccountRepo, LeadRepo, ScoreRepo
 from cse.scoring.base import tier_for
-
-EMAIL = re.compile(r"[\w.+\-]+@[\w\-]+(?:\.[\w\-]+)+")
-PHONE = re.compile(r"(?<!\w)\+?\d[\d\s().\-]{7,}\d")
 
 REGIONS: dict[str, set[str]] = {
     "dach": {"DE", "AT", "CH", "LI"},
@@ -28,10 +25,6 @@ REGIONS: dict[str, set[str]] = {
     "south": {"ES", "PT", "IT", "GR", "MT", "CY"},
     "cee": {"PL", "CZ", "SK", "HU", "RO", "BG", "HR", "SI", "EE", "LV", "LT", "RS"},
 }
-
-
-def redact(text: str) -> str:
-    return PHONE.sub("[phone]", EMAIL.sub("[email]", text))
 
 
 def region_for(country: str | None) -> str:

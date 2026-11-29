@@ -31,6 +31,7 @@ from cse.repositories import (
     SignalRepo,
     SnapshotRepo,
 )
+from cse.services.brief import AccountNotFound, generate_brief
 from cse.services.leads import InboundLeadIn, process_lead
 from cse.services.pipeline import Deps, create_run, execute_run
 
@@ -169,6 +170,21 @@ def create_app(
             "window_days": None if delta is None else round(delta.window_days, 2),
             "significant": bool(delta and delta.significant),
             "facts": delta.facts() if delta else [],
+        }
+
+    @app.get("/accounts/{domain}/brief", tags=["accounts"])
+    def account_brief(domain: str, s: SessionDep) -> dict[str, object]:
+        """Account brief (deterministic writer); each claim cites stored evidence, verified."""
+        try:
+            vb, md = generate_brief(s, domain.strip().lower())
+        except AccountNotFound:
+            raise ApiError(404, "not_found", f"account {domain} not found") from None
+        return {
+            "domain": vb.brief.domain,
+            "writer": vb.brief.writer,
+            "claims_verified": vb.verified,
+            "claims_total": vb.total,
+            "markdown": md,
         }
 
     @app.get("/runs", response_model=list[schemas.RunOut], tags=["runs"])

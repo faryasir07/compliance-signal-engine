@@ -16,6 +16,7 @@ build/
 dist/
 reports/*
 !reports/sample_alert.md
+!reports/sample_brief.md
 !reports/.gitkeep
 briefs/
 .idea/

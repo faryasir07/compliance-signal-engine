@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import signal
 import threading
 from pathlib import Path
@@ -11,6 +12,7 @@ from typing import Annotated
 import typer
 from sqlalchemy import func, select
 
+from cse.brief.writers import ClaudeBriefWriter
 from cse.config import Settings, get_settings
 from cse.db import make_engine, make_session_factory, session_scope, upgrade_schema
 from cse.evals import evaluate_scorer, gold_inputs, load_gold
@@ -21,7 +23,9 @@ from cse.logging import configure_logging
 from cse.models import Account, Score
 from cse.repositories import AccountRepo, RunRepo, SnapshotRepo
 from cse.scoring import RulesScorer
+from cse.scoring.llm import ClaudeCodeScorer
 from cse.services import alerting
+from cse.services.brief import AccountNotFound, generate_brief
 from cse.services.collect import collect
 from cse.services.pipeline import Deps, create_run, execute_run
 from cse.services.score import score_accounts
@@ -144,6 +148,49 @@ def run(
     _out(result)
     if result["status"] == "failed":
         raise typer.Exit(1)
+
+
+@app.command("brief")
+def brief_cmd(
+    domain: str,
+    llm: Annotated[
+        bool, typer.Option(help="Let Claude Code draft the claims (verified either way)")
+    ] = False,
+    out: Annotated[Path, typer.Option(help="Output directory")] = Path("briefs"),
+    show: Annotated[bool, typer.Option("--show", help="Print the Markdown")] = False,
+) -> None:
+    """Write a one-page account brief in which every claim carries a verified citation."""
+    domain = domain.strip().lower()
+    if not re.fullmatch(r"[a-z0-9][a-z0-9.\-]*", domain):  # becomes a filename: no separators
+        raise typer.BadParameter("not a plausible domain name", param_hint="DOMAIN")
+    settings, factory = _ctx()
+    writer = None
+    if llm:
+        cc = ClaudeCodeScorer(settings.claude_cli, settings.claude_timeout)
+        if not cc.available():
+            raise typer.BadParameter("claude CLI not found; omit --llm", param_hint="--llm")
+        writer = ClaudeBriefWriter(cc)
+    try:
+        with session_scope(factory) as s:
+            vb, md = generate_brief(s, domain, writer)
+    except AccountNotFound:
+        typer.echo(f"unknown account: {domain}", err=True)
+        raise typer.Exit(2) from None
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / f"{vb.brief.domain}.md"
+    path.write_text(md, encoding="utf-8", newline="\n")
+    if show:
+        typer.echo(md)
+    _out(
+        {
+            "path": str(path),
+            "writer": vb.brief.writer,
+            "claims_verified": vb.verified,
+            "claims_total": vb.total,
+            "dropped": [{"text": v.claim.text, "problems": v.problems} for v in vb.dropped],
+            "notes": vb.notes,
+        }
+    )
 
 
 @app.command("eval")

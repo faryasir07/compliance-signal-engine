@@ -136,6 +136,32 @@ verified against stored signals (`python scripts/check_alert.py`: 58 of 58 reaso
   the chain falls back to the rules scorer. The checker verifies *facts* (frameworks, roles, counts, trust-page flags), not
   legal claims such as "this makes DORA mandatory".
 
+## Account briefs with verified citations (`cse brief`)
+
+`cse brief ledger.com [--llm]` writes a one-page brief for a rep: what the public evidence shows, a talk track, and the
+inferred buying-committee roles. The point is that nothing in it is unsourced.
+
+1. **Evidence index.** Stored signals, enrichment results and snapshot changes become numbered, citable items (`E1`, `E2`, ...)
+   with a URL and a snippet. Emails and phone numbers are redacted at this step.
+2. **Writer proposes.** The deterministic writer fills templates; with `--llm`, Claude Code drafts claims with citations and a
+   verbatim quote. Model output is untrusted data.
+3. **Verifier disposes** (`brief/verifier.py`). A claim is kept only if it cites existing evidence, its quote appears in a cited
+   snippet and relates to the claim, every framework it names appears in a cited item, every quoted title is cited, its numbers
+   match what they count (framework post counts, open roles, security postings), it makes no trend claim without two snapshots,
+   and it contains no email or phone number. Anything else is listed under "Dropped claims" with the reason; if a Claude draft
+   keeps fewer than two verified claims the deterministic writer is used instead.
+4. **Safe rendering.** Evidence text and model output are escaped; only `http(s)` URLs become links.
+
+Measured on the real 100-account run: the deterministic writer verified 657 of 657 claims; Claude Code drafts verified 20 of 33
+(61%) on three accounts. The drops were mostly *true but unverifiable* statements (PCI DSS, SOX, MiCA, NIST are not tracked
+frameworks), quotes longer than the stored snippet, and one invented "evidence packs" claim. See
+[`reports/sample_brief.md`](reports/sample_brief.md). Also `GET /accounts/{domain}/brief`.
+
+**Limits (honest):** verification checks *anchored facts* (frameworks, titles, counts, flags, quotes) against stored data, not
+every word of prose, so a claim can carry a harmless-looking extra clause next to a verified fact; there is no live fetch of the
+cited job post (only official ATS APIs and the security/trust pages are permitted sources), so quotes are checked against the
+stored snippet only.
+
 ## Change detection ("why now")
 
 A job post tells you what a company *is* doing; a **change** tells you why to call *today*. Every collection stores an

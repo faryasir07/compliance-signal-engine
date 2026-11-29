@@ -46,11 +46,15 @@ SLACK_WEBHOOK_URL when reached; keep `.vscode/` ignored. Repo stays PRIVATE unti
   - supervisor pattern: `.claude/agents/repo-supervisor.md`; subagents used: blind labeler, read-only code reviewer (8 findings: 7 fixed, 1 documented).
   - OPEN: human label pass over `evals/to_review.csv` (replace `gold_label`, re-run `scripts/make_eval_report.py`); raw LLM output not stored so
     fact-check rates across checker versions are not comparable.
-- [ ] B4 research agent | [ ] B5 observability
+- [x] B4 `cse brief` + citation verifier (`brief/`, `services/brief.py`, `privacy.py`): evidence index E1.., deterministic + Claude writers,
+  verifier (cites exist, quote in snippet and related, frameworks/titles cited, numbers bound to what they count, no trend w/o history, no PII),
+  safe Markdown render, `GET /accounts/{d}/brief`. Real data: deterministic 657/657 claims verified over 100 accounts; Claude drafts 20/33 (61%).
+  Review subagent found 7 issues (6 fixed, 1 documented: free-text claims can carry unverified extra clauses). `reports/sample_brief.md`.
+- [ ] B5 observability
 - [ ] B6 warehouse | [ ] B7 scale test | [ ] B8 dashboard | [ ] B9 hardening | [ ] B10 live integrations | [ ] B11 docs + v1.0.0
 
 ## Next step
-B4: research agent / `cse brief` with citation verifier (reuse `scoring/factcheck.py` ideas; every claim needs an evidence URL).
+B5: Prometheus/Grafana observability (metrics endpoint, queue/pipeline/scorer/fact-check counters, dashboards).
 
 ## Known issues / notes for Milestone B
 - Fixed during A8: DORA regex matched DevOps 'DORA metrics' (now rejected by context); LLM top-N ranking drifted by mixing scorers (now ranks by rules score; regression test).

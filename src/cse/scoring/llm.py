@@ -63,6 +63,10 @@ class ClaudeCodeScorer:
     def available(self) -> bool:
         return shutil.which(self.cli) is not None
 
+    def complete(self, prompt: str) -> str:
+        """Run one prompt through the CLI and return the model's text (raises ScorerError)."""
+        return self._call(prompt)
+
     def _call(self, prompt: str) -> str:
         try:
             with tempfile.TemporaryDirectory() as cwd:  # keep project CLAUDE.md out of the context

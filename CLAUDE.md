@@ -25,6 +25,7 @@ Public-signal pipeline: job-board APIs -> signals -> score -> CRM sync -> alerts
 - `dedup.py` domain + rapidfuzz | `committee.py` role inference
 - `scoring/` base, rules (explainable weights), llm (ClaudeCode CLI + Anthropic API), chain (fallback)
 - `crm/` LocalCRM, HubSpotCRM (v3) | `alerts/` MarkdownReport, SlackWebhook
+- `brief/` evidence index + writers (deterministic / Claude) + citation `verifier` + safe `render`; `services/brief.py`; `privacy.py` PII redaction
 - `evals.py` gold-set metrics (P/R/F1, Cohen's kappa); `scoring/factcheck.py` every LLM reason must match stored facts; `evals/` gold set + report
 - `changes.py` pure snapshot diff (`compute_delta`, `Delta.facts()`); snapshots via `SnapshotRepo`; `scoring/guards.py` trend guard
 - `jobs/` store (all queue SQL, SKIP LOCKED claim, DLQ, schedules), worker (lease+heartbeat), scheduler, handlers
@@ -46,7 +47,7 @@ Main session = repo supervisor (code, DB, commits). Use <= 3 background subagent
 pytest --cov                       # tests + coverage (CI gate: 80%)
 ruff check src tests; ruff format src tests; mypy src
 cse seed | collect | score --llm-top 20 | sync | alert | run | status | serve | db-upgrade
-cse eval [--split held_out] [--scorer rules|claude_code] | score --llm-gold-split held_out
+cse brief DOMAIN [--llm] | eval [--split held_out] [--scorer rules|claude_code] | score --llm-gold-split held_out
 cse enqueue | worker [--scheduler] | scheduler | schedule NAME | queue | dlq [--requeue ID]
 docker compose up -d postgres      # then set CSE_DATABASE_URL=postgresql+psycopg://cse:cse@localhost:5432/cse
 ```
