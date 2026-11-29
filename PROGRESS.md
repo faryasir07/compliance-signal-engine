@@ -31,11 +31,22 @@ SLACK_WEBHOOK_URL when reached; keep `.vscode/` ignored. Repo stays PRIVATE unti
   daily.yml caches cse.db so history accumulates. 123 tests, 97% cov. Real Postgres: 2 collects -> 100 snapshots each,
   0 material changes minutes apart (expected); real alert has 0 trend words.
   - STALE until B3: README sample alert + `reports/sample_alert.md` still contain the old "velocity" wording (pre-B2 run).
-- [ ] B3 eval harness | [ ] B4 research agent | [ ] B5 observability
+- [ ] B3 eval harness: IN PROGRESS, **BLOCKED on user's blind labels** (`evals/to_review.csv`)
+  - done: `evals/README.md` guidelines written BEFORE looking at scores; 40 accounts stratified (14 hot/12 warm/14 cold by
+    tier at selection time, spread over country/ATS/industry; seed 20261130, `scripts/build_eval_sample.py`);
+    `evals/split.csv` fixed 25 tuning / 15 held-out; `evals/to_review.csv` has no tiers/scores/draft labels.
+  - Claude's draft labels (8 hot / 15 warm / 17 cold) are kept OUTSIDE the repo at `d:\GTM-eval-private\draft_labels.csv`
+    (sha256 `6a57c870551f56905df57513e83d8d927fa786e13f1bc1bd823dba05f6d97a7f`, written before the user labelled;
+    `to_review.csv` sha256 `62a68fea8a6121f8dad04809cfec091dbcfe2cc0e8117170adaeb9b750bd61b2`).
+  - next, once user labels arrive: merge -> `evals/gold.csv` (user label = gold); Cohen's kappa + disagreement list (both
+    rationales); tune rules ONLY on tuning split; before/after P/R/F1 + tier distribution on held-out in `evals/report.md`;
+    20-account Claude re-score vs rules vs gold on held-out; enterprise-language FP fix; LLM reason fact-check (% supported);
+    fresh README sample alert; recalibrate to ~10-20% hot (report before/after).
+- [ ] B4 research agent | [ ] B5 observability
 - [ ] B6 warehouse | [ ] B7 scale test | [ ] B8 dashboard | [ ] B9 hardening | [ ] B10 live integrations | [ ] B11 docs + v1.0.0
 
 ## Next step
-B3: eval harness (gold set, recalibrate to 10-20% hot, enterprise-language FP fix, LLM reason fact-check, fresh sample alert).
+B3: WAIT for the user's labelled `evals/to_review.csv`, then continue the B3 list above (do not tune before labels exist).
 
 ## Known issues / notes for Milestone B
 - Fixed during A8: DORA regex matched DevOps 'DORA metrics' (now rejected by context); LLM top-N ranking drifted by mixing scorers (now ranks by rules score; regression test).
