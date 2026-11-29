@@ -11,7 +11,7 @@ htmlcov/
 *.db
 *.sqlite
 *.duckdb
-warehouse/
+/warehouse/
 *.egg-info/
 build/
 dist/
