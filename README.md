@@ -113,6 +113,24 @@ See [`reports/sample_alert.md`](reports/sample_alert.md), a real output. Excerpt
 | API | consistent JSON error envelope, request IDs, HMAC verification (constant-time), sliding-window rate limiter (429 + Retry-After) |
 | Schema | Alembic only; constraints (unique domain, `UNIQUE(account_id, role)`, score `CHECK 0..100`) and indexes |
 
+## Change detection ("why now")
+
+A job post tells you what a company *is* doing; a **change** tells you why to call *today*. Every collection stores an
+`account_snapshots` row (open roles, security-role titles, per-framework post counts, trust page / security.txt).
+`cse.changes.compute_delta` diffs the two newest snapshots: new security/compliance roles, frameworks newly mentioned
+or growing, a trust page appearing, and a *material* change in open roles (>= 5 and >= 10%).
+
+- **No claim without data.** With fewer than two snapshots there is no trend information: the rules scorer awards no
+  change points, the LLM prompt says so, and a guard (`scoring/guards.py`) drops any reason or next action that says
+  *velocity, momentum, surge, accelerating, rapid growth...*. If an LLM answers with nothing but trend claims the chain
+  falls back to the next scorer. The alert builder applies the same filter to reasons stored by older runs.
+- **Honest naming.** The old "hiring velocity" signal was an open-role *level*; it is now `hiring_volume`. Open-role
+  change is reported as a net delta over a stated window ("Open roles 50 -> 64 (+14) over 7.0 days"), never as "velocity".
+- **Stable hashes.** `input_hash` ignores the history flag and window length, so merely taking a second snapshot never
+  triggers a re-score or an LLM call; only a real change does.
+- **Surfaces.** "What changed" in each alert item, a "Changed since the previous snapshot" section, `cse changes`, and
+  `GET /accounts/{domain}/changes`. The daily GitHub workflow caches its SQLite file so snapshots accumulate.
+
 ## Job queue, worker and scheduler
 
 Runs no longer have to live inside a web request or a cron shell: a small durable queue in Postgres (`jobs`, `schedules`)

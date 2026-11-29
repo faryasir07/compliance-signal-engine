@@ -25,11 +25,17 @@ SLACK_WEBHOOK_URL when reached; keep `.vscode/` ignored. Repo stays PRIVATE unti
   scheduler, `cse enqueue|worker|scheduler|schedule|queue|dlq`, `/queue` endpoints, compose worker+scheduler.
   97 tests, 97% cov. Real proof on Postgres 16: 4 processes x 200 jobs, each ran once (50/50/50/50).
   Also fixed: structlog bound to a closed stderr after CliRunner (now resolves sys.stderr lazily).
-- [ ] B2 change detection | [ ] B3 eval harness | [ ] B4 research agent | [ ] B5 observability
+- [x] B2 change detection: `account_snapshots` (migration 0003), `changes.py` deltas, `hiring_velocity` -> `hiring_volume`,
+  `ScoringInput.change` (replaces `velocity`), trend guard (no velocity/momentum/surge claims without 2 snapshots; chain falls
+  back), rules "why now" points, alerts "What changed" + movers section, `cse changes`, `GET /accounts/{d}/changes`,
+  daily.yml caches cse.db so history accumulates. 123 tests, 97% cov. Real Postgres: 2 collects -> 100 snapshots each,
+  0 material changes minutes apart (expected); real alert has 0 trend words.
+  - STALE until B3: README sample alert + `reports/sample_alert.md` still contain the old "velocity" wording (pre-B2 run).
+- [ ] B3 eval harness | [ ] B3 eval harness | [ ] B4 research agent | [ ] B5 observability
 - [ ] B6 warehouse | [ ] B7 scale test | [ ] B8 dashboard | [ ] B9 hardening | [ ] B10 live integrations | [ ] B11 docs + v1.0.0
 
 ## Next step
-B2: change detection (snapshots, run-over-run deltas, "why now"); replace bucketed velocity; no velocity claim without 2 snapshots.
+B3: eval harness (gold set, recalibrate to 10-20% hot, enterprise-language FP fix, LLM reason fact-check, fresh sample alert).
 
 ## Known issues / notes for Milestone B
 - Fixed during A8: DORA regex matched DevOps 'DORA metrics' (now rejected by context); LLM top-N ranking drifted by mixing scorers (now ranks by rules score; regression test).

@@ -3,15 +3,26 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from cse.changes import Delta, State, compute_delta
 from cse.dedup import Company, normalize_domain
 from cse.extraction import SignalCandidate, content_hash
-from cse.models import Account, Contact, CrmSync, InboundLead, Run, Score, Signal, utcnow
+from cse.models import (
+    Account,
+    AccountSnapshot,
+    Contact,
+    CrmSync,
+    InboundLead,
+    Run,
+    Score,
+    Signal,
+    utcnow,
+)
 from cse.scoring.base import ScoreResult
 
 
@@ -248,3 +259,79 @@ class LeadRepo:
         self.s.add(row)
         self.s.flush()
         return row
+
+
+def _utc(dt: datetime) -> datetime:
+    return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
+
+
+class SnapshotRepo:
+    def __init__(self, s: Session) -> None:
+        self.s = s
+
+    def latest_two(self, account_id: int) -> list[AccountSnapshot]:
+        """Newest first. Fewer than two rows means there is no history to diff against."""
+        return list(
+            self.s.scalars(
+                select(AccountSnapshot)
+                .where(AccountSnapshot.account_id == account_id)
+                .order_by(AccountSnapshot.taken_at.desc(), AccountSnapshot.id.desc())
+                .limit(2)
+            )
+        )
+
+    def count(self, account_id: int) -> int:
+        return (
+            self.s.scalar(
+                select(func.count(AccountSnapshot.id)).where(
+                    AccountSnapshot.account_id == account_id
+                )
+            )
+            or 0
+        )
+
+    def add_if_due(
+        self, account_id: int, state: State, min_interval: float, now: datetime | None = None
+    ) -> bool:
+        """Insert a snapshot unless the previous one is younger than `min_interval` seconds.
+
+        The guard keeps immediate re-runs idempotent and stops two runs minutes apart from
+        producing a meaningless "window".
+        """
+        now = now or utcnow()
+        last = self.latest_two(account_id)
+        if last and (now - _utc(last[0].taken_at)).total_seconds() < min_interval:
+            return False
+        self.s.add(
+            AccountSnapshot(
+                account_id=account_id,
+                taken_at=now,
+                job_count=state.job_count,
+                security_titles=list(state.security_titles),
+                framework_counts=dict(state.framework_counts),
+                enterprise_mentions=state.enterprise_mentions,
+                has_security_txt=state.has_security_txt,
+                has_trust_page=state.has_trust_page,
+            )
+        )
+        self.s.flush()
+        return True
+
+    @staticmethod
+    def to_state(row: AccountSnapshot) -> State:
+        return State(
+            taken_at=row.taken_at,
+            job_count=row.job_count,
+            security_titles=tuple(row.security_titles or ()),
+            framework_counts={k: int(v) for k, v in (row.framework_counts or {}).items()},
+            enterprise_mentions=row.enterprise_mentions,
+            has_security_txt=row.has_security_txt,
+            has_trust_page=row.has_trust_page,
+        )
+
+    def delta(self, account_id: int) -> Delta | None:
+        """Change between the two newest snapshots; None when there is no history yet."""
+        rows = self.latest_two(account_id)
+        if len(rows) < 2:
+            return None
+        return compute_delta(self.to_state(rows[1]), self.to_state(rows[0]))

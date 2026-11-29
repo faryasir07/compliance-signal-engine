@@ -20,6 +20,8 @@ class AlertItem:
     next_action: str
     evidence: list[tuple[str, str]] = field(default_factory=list)  # (label, url)
     scorer: str = ""
+    why_now: list[str] = field(default_factory=list)  # run-over-run changes, number-backed
+    window_days: float | None = None
 
 
 @dataclass
@@ -27,6 +29,7 @@ class AlertReport:
     run_id: int | None
     items: list[AlertItem]
     totals: dict[str, int]
+    movers: list[tuple[str, str, list[str]]] = field(default_factory=list)  # (name, domain, facts)
     generated_at: datetime = field(default_factory=lambda: datetime.now(UTC))
 
 

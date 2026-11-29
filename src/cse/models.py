@@ -144,6 +144,23 @@ class InboundLead(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class AccountSnapshot(Base):
+    """Point-in-time state of an account's public footprint; deltas are computed between two."""
+
+    __tablename__ = "account_snapshots"
+    __table_args__ = (Index("ix_snapshots_account_taken", "account_id", "taken_at"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id", ondelete="CASCADE"))
+    taken_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    job_count: Mapped[int] = mapped_column(Integer, default=0)
+    security_titles: Mapped[list[str]] = mapped_column(JSON, default=list)
+    framework_counts: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    enterprise_mentions: Mapped[int] = mapped_column(Integer, default=0)
+    has_security_txt: Mapped[bool | None] = mapped_column(Boolean)
+    has_trust_page: Mapped[bool | None] = mapped_column(Boolean)
+
+
 class Job(Base):
     """Durable queue row. Claimed with SELECT ... FOR UPDATE SKIP LOCKED on Postgres.
 

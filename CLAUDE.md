@@ -25,6 +25,7 @@ Public-signal pipeline: job-board APIs -> signals -> score -> CRM sync -> alerts
 - `dedup.py` domain + rapidfuzz | `committee.py` role inference
 - `scoring/` base, rules (explainable weights), llm (ClaudeCode CLI + Anthropic API), chain (fallback)
 - `crm/` LocalCRM, HubSpotCRM (v3) | `alerts/` MarkdownReport, SlackWebhook
+- `changes.py` pure snapshot diff (`compute_delta`, `Delta.facts()`); snapshots via `SnapshotRepo`; `scoring/guards.py` trend guard
 - `jobs/` store (all queue SQL, SKIP LOCKED claim, DLQ, schedules), worker (lease+heartbeat), scheduler, handlers
 - `services/` seed, collect, score, sync, alerting, leads (inbound routing), pipeline (orchestrates + runs table)
 - `api/` FastAPI app (request-id middleware, error envelope, HMAC webhook, rate limiter) | `cli.py` typer
@@ -47,6 +48,7 @@ docker compose up -d postgres      # then set CSE_DATABASE_URL=postgresql+psycop
 Env vars: see `.env.example`. Default DB if unset: `sqlite:///./cse.db`.
 
 ## Gotchas
+- NEVER call something "velocity/momentum/surge/growth" unless two snapshots back it (`ScoringInput.change.history`); `job_count` is a level.
 - Write files without BOM (PowerShell 5 `Set-Content -Encoding utf8` adds one; use the Write tool or .NET).
 - `from __future__ import annotations` + FastAPI: dependency aliases must live at module level, not inside `create_app`.
 - DORA regex must not match "DORA metrics" (DevOps) - covered by a test.

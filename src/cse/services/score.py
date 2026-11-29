@@ -6,12 +6,28 @@ from collections import Counter
 
 from sqlalchemy.orm import Session
 
+from cse.changes import Delta
 from cse.logging import get_logger
 from cse.models import Account
-from cse.repositories import AccountRepo, ScoreRepo, SignalRepo
+from cse.repositories import AccountRepo, ScoreRepo, SignalRepo, SnapshotRepo
 from cse.scoring import RulesScorer, ScorerChain, ScorerError, ScoringInput
+from cse.scoring.base import ChangeFacts
 
 log = get_logger("score")
+
+
+def change_facts(delta: Delta | None) -> ChangeFacts:
+    if delta is None:
+        return ChangeFacts()  # fewer than two snapshots: no trend information
+    return ChangeFacts(
+        history=True,
+        window_days=round(delta.window_days, 2),
+        open_roles_delta=delta.roles_delta if delta.roles_change_significant else 0,
+        new_security_roles=list(delta.new_security_titles[:5]),
+        new_frameworks=list(delta.new_frameworks),
+        trust_page_appeared=delta.trust_page_appeared,
+        security_txt_appeared=delta.security_txt_appeared,
+    )
 
 
 def build_scoring_input(session: Session, acc: Account) -> ScoringInput:
@@ -29,7 +45,7 @@ def build_scoring_input(session: Session, acc: Account) -> ScoringInput:
         framework_counts=dict(fw),
         security_hiring_titles=titles[:10],
         enterprise_mentions=sum(1 for s in signals if s.type == "enterprise_language"),
-        velocity=(acc.job_count or 0) // 10 * 10,
+        change=change_facts(SnapshotRepo(session).delta(acc.id)),
     )
 
 

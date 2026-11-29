@@ -5,6 +5,7 @@ from __future__ import annotations
 from cse.config import Settings
 from cse.logging import get_logger
 from cse.scoring.base import Scorer, ScorerError, ScoreResult, ScoringInput
+from cse.scoring.guards import apply_trend_guard
 from cse.scoring.llm import AnthropicAPIScorer, ClaudeCodeScorer
 from cse.scoring.rules import RulesScorer
 
@@ -21,7 +22,7 @@ class ScorerChain:
     def score(self, inp: ScoringInput) -> tuple[ScoreResult, str]:
         for s in self.scorers:
             try:
-                return s.score(inp), s.name
+                return apply_trend_guard(s.score(inp), inp), s.name
             except ScorerError as e:
                 self.failures[s.name] = self.failures.get(s.name, 0) + 1
                 log.warning(

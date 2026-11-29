@@ -18,7 +18,7 @@ from cse.jobs.handlers import build_handlers
 from cse.jobs.scheduler import run_scheduler
 from cse.logging import configure_logging
 from cse.models import Account, Score
-from cse.repositories import RunRepo
+from cse.repositories import AccountRepo, RunRepo, SnapshotRepo
 from cse.services import alerting
 from cse.services.collect import collect
 from cse.services.pipeline import Deps, create_run, execute_run
@@ -65,6 +65,7 @@ def collect_cmd(
             limit=limit,
             enrich=not no_enrich,
             concurrency=settings.collect_concurrency,
+            snapshot_min_interval=settings.snapshot_min_interval,
         )
     _out({"counts": counts, "errors": errors[:20]})
 
@@ -228,6 +229,33 @@ def dlq_cmd(
                 for j in q.dead()
             ]
         )
+
+
+@app.command()
+def changes(
+    all_: Annotated[
+        bool, typer.Option("--all", help="Include accounts with no material change")
+    ] = False,
+) -> None:
+    """Accounts whose public footprint changed between their two latest snapshots."""
+    _, factory = _ctx()
+    with session_scope(factory) as s:
+        snaps = SnapshotRepo(s)
+        rows, with_history = [], 0
+        for acc in AccountRepo(s).all():
+            d = snaps.delta(acc.id)
+            if d is None:
+                continue
+            with_history += 1
+            if d.significant or all_:
+                rows.append(
+                    {
+                        "domain": acc.domain,
+                        "window_days": round(d.window_days, 2),
+                        "facts": d.facts(),
+                    }
+                )
+        _out({"accounts_with_history": with_history, "changed": rows})
 
 
 @app.command()

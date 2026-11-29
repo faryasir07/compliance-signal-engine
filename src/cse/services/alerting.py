@@ -10,13 +10,14 @@ from sqlalchemy.orm import Session
 from cse.alerts import AlertItem, AlertReport, AlertSink
 from cse.logging import get_logger
 from cse.models import Run
-from cse.repositories import AccountRepo, SignalRepo
+from cse.repositories import AccountRepo, SignalRepo, SnapshotRepo
+from cse.scoring.guards import strip_trend_reasons
 
 log = get_logger("alerting")
 
 
 def build_report(session: Session, run_id: int | None, top_n: int = 15) -> AlertReport:
-    accounts, signals = AccountRepo(session), SignalRepo(session)
+    accounts, signals, snaps = AccountRepo(session), SignalRepo(session), SnapshotRepo(session)
     latest = accounts.latest_scores()
     totals = Counter(sc.tier for sc in latest.values())
     by_id = {a.id: a for a in accounts.all()}
@@ -34,6 +35,8 @@ def build_report(session: Session, run_id: int | None, top_n: int = 15) -> Alert
             for s in sorted(sigs, key=lambda s: order.get(s.type, 9))
             if s.evidence_url and s.type in order
         ]
+        delta = snaps.delta(acc.id)
+        reasons = strip_trend_reasons(list(sc.reasons or []), history=delta is not None)
         items.append(
             AlertItem(
                 domain=acc.domain,
@@ -43,12 +46,24 @@ def build_report(session: Session, run_id: int | None, top_n: int = 15) -> Alert
                 score=sc.score,
                 tier=sc.tier,
                 frameworks=list(sc.frameworks or []),
-                reasons=list(sc.reasons or []),
+                reasons=reasons or ["See evidence below"],
                 next_action=sc.next_action,
                 evidence=evid[:3],
                 scorer=sc.scorer,
+                why_now=delta.facts() if delta else [],
+                window_days=delta.window_days if delta else None,
             )
         )
+    movers: list[tuple[str, str, list[str]]] = []
+    with_history = 0
+    for acc_id, acc in by_id.items():
+        d = snaps.delta(acc_id)
+        if d is None:
+            continue
+        with_history += 1
+        if d.significant:
+            movers.append((acc.name, acc.domain, d.facts()))
+    movers.sort(key=lambda m: -len(m[2]))
     return AlertReport(
         run_id=run_id,
         items=items,
@@ -57,7 +72,9 @@ def build_report(session: Session, run_id: int | None, top_n: int = 15) -> Alert
             "hot": totals["hot"],
             "warm": totals["warm"],
             "cold": totals["cold"],
+            "with_history": with_history,
         },
+        movers=movers[:10],
     )
 
 

@@ -16,6 +16,19 @@ def tier_for(score: int, hot: int = HOT, warm: int = WARM) -> Tier:
     return "hot" if score >= hot else "warm" if score >= warm else "cold"
 
 
+class ChangeFacts(BaseModel):
+    """Run-over-run changes. `history` is False until the account has two snapshots; with no
+    history there is NO trend information and nothing may claim growth, velocity or momentum."""
+
+    history: bool = False
+    window_days: float | None = None
+    open_roles_delta: int = 0  # only material changes (see changes.py), else 0
+    new_security_roles: list[str] = Field(default_factory=list)
+    new_frameworks: list[str] = Field(default_factory=list)
+    trust_page_appeared: bool = False
+    security_txt_appeared: bool = False
+
+
 class ScoringInput(BaseModel):
     """Compact, deterministic feature view of an account. Hash of this decides re-scoring."""
 
@@ -29,10 +42,13 @@ class ScoringInput(BaseModel):
     framework_counts: dict[str, int] = Field(default_factory=dict)
     security_hiring_titles: list[str] = Field(default_factory=list)
     enterprise_mentions: int = 0
-    velocity: int = 0  # open-role bucket
+    change: ChangeFacts = Field(default_factory=ChangeFacts)
 
     def input_hash(self) -> str:
-        blob = json.dumps(self.model_dump(), sort_keys=True, default=str)
+        # `history` and `window_days` change on every run without changing what we know about the
+        # account, so they are excluded: otherwise every run would re-score (and re-call the LLM).
+        data = self.model_dump(exclude={"change": {"history", "window_days"}})
+        blob = json.dumps(data, sort_keys=True, default=str)
         return hashlib.sha256(blob.encode()).hexdigest()
 
 

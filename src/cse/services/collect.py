@@ -10,12 +10,13 @@ from datetime import UTC, datetime
 from sqlalchemy.orm import Session
 
 from cse.adapters import get_adapter
+from cse.changes import State
 from cse.committee import infer_committee
 from cse.enrichment import Enrichment, enrich_domain
 from cse.extraction import SignalCandidate, extract_signals, is_security_role
 from cse.http import FetchError, PoliteClient
 from cse.logging import get_logger
-from cse.repositories import AccountRepo, ContactRepo, SignalRepo
+from cse.repositories import AccountRepo, ContactRepo, SignalRepo, SnapshotRepo
 
 log = get_logger("collect")
 
@@ -76,10 +77,30 @@ async def collect_all(
     return list(await asyncio.gather(*(bounded(t) for t in targets)))
 
 
-def persist(session: Session, results: list[CollectResult]) -> dict[str, int]:
+def snapshot_state(r: CollectResult, acc_txt: bool | None, acc_trust: bool | None) -> State:
+    fw: dict[str, int] = {}
+    for s in r.signals:
+        if s.type == "framework_mention" and s.framework:
+            fw[s.framework] = fw.get(s.framework, 0) + 1
+    titles = sorted({s.snippet for s in r.signals if s.type == "security_hiring"})
+    return State(
+        taken_at=datetime.now(UTC),
+        job_count=r.job_count,
+        security_titles=tuple(titles),
+        framework_counts=fw,
+        enterprise_mentions=sum(1 for s in r.signals if s.type == "enterprise_language"),
+        has_security_txt=acc_txt,
+        has_trust_page=acc_trust,
+    )
+
+
+def persist(
+    session: Session, results: list[CollectResult], snapshot_min_interval: float = 3600.0
+) -> dict[str, int]:
     accounts, signals, contacts = AccountRepo(session), SignalRepo(session), ContactRepo(session)
+    snapshots = SnapshotRepo(session)
     by_id = {a.id: a for a in accounts.all()}
-    counts = {"collected": 0, "failed": 0, "new_signals": 0, "jobs": 0}
+    counts = {"collected": 0, "failed": 0, "new_signals": 0, "jobs": 0, "snapshots": 0}
     for r in results:
         if r.error:
             counts["failed"] += 1
@@ -91,6 +112,8 @@ def persist(session: Session, results: list[CollectResult]) -> dict[str, int]:
             acc.has_security_txt = r.enrichment.has_security_txt
             acc.has_trust_page = r.enrichment.has_trust_page
         counts["new_signals"] += signals.add_new(acc.id, r.signals)
+        state = snapshot_state(r, acc.has_security_txt, acc.has_trust_page)
+        counts["snapshots"] += int(snapshots.add_if_due(acc.id, state, snapshot_min_interval))
         frameworks = {s.framework for s in r.signals if s.framework}
         contacts.upsert_roles(
             acc.id,
@@ -111,6 +134,7 @@ def collect(
     limit: int | None = None,
     enrich: bool = True,
     concurrency: int = 8,
+    snapshot_min_interval: float = 3600.0,
 ) -> tuple[dict[str, int], list[str]]:
     accts = [a for a in AccountRepo(session).all() if a.ats and a.board_token]
     if limit:
@@ -123,6 +147,6 @@ def collect(
             return results, dict(client.stats)
 
     results, http_stats = asyncio.run(_run())
-    counts = persist(session, results)
+    counts = persist(session, results, snapshot_min_interval)
     counts.update({f"http_{k}": v for k, v in http_stats.items()})
     return counts, [r.error for r in results if r.error]

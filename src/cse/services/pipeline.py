@@ -84,6 +84,7 @@ def execute_run(
                         limit=limit,
                         enrich=enrich,
                         concurrency=st.collect_concurrency,
+                        snapshot_min_interval=st.snapshot_min_interval,
                     )
                     counts.update(c)
                     errors += errs

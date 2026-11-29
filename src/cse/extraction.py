@@ -47,7 +47,7 @@ SIGNAL_TYPES = (
     "framework_mention",
     "security_hiring",
     "enterprise_language",
-    "hiring_velocity",
+    "hiring_volume",
 )
 
 
@@ -110,17 +110,18 @@ def extract_signals(
                     "enterprise_language", post.url, _context(text, em.start(), em.end())
                 )
             )
-    # Hiring velocity: bucketed so the signal is stable between runs unless the level changes.
+    # Hiring VOLUME (a level at one point in time). Velocity needs two snapshots: see changes.py.
+    # Bucketed so the signal is stable between runs unless the level changes.
     total = len(posts)
     if total >= 10:
         bucket = (total // 10) * 10
-        out.append(SignalCandidate("hiring_velocity", board_url, f"{bucket}+ open roles"))
+        out.append(SignalCandidate("hiring_volume", board_url, f"{bucket}+ open roles"))
     recent = sum(1 for p in posts if p.posted_at and p.posted_at >= now - timedelta(days=30))
     if recent >= 5:
         bucket = (recent // 5) * 5
         out.append(
             SignalCandidate(
-                "hiring_velocity", board_url, f"{bucket}+ roles published in last 30 days"
+                "hiring_volume", board_url, f"{bucket}+ roles published in last 30 days"
             )
         )
     return out

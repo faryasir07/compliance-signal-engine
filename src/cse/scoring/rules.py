@@ -16,8 +16,11 @@ WEIGHTS: dict[str, int] = {
     "security_extra_role": 5,
     "security_cap": 25,
     "enterprise_language": 10,
-    "velocity_25": 5,
-    "velocity_100": 10,
+    "volume_25": 5,
+    "volume_100": 10,
+    "change_new_security_role": 8,
+    "change_new_framework": 8,
+    "change_roles_up": 4,
     "no_trust_center_gap": 8,
     "tisax_automotive_bonus": 10,
     "dora_fintech_bonus": 5,
@@ -65,13 +68,36 @@ class RulesScorer:
                 f"+{w['enterprise_language']} enterprise/procurement language in postings"
             )
         if inp.job_count >= 100:
-            pts += w["velocity_100"]
+            pts += w["volume_100"]
             reasons.append(
-                f"+{w['velocity_100']} high hiring velocity ({inp.job_count} open roles)"
+                f"+{w['volume_100']} large hiring footprint ({inp.job_count} open roles)"
             )
         elif inp.job_count >= 25:
-            pts += w["velocity_25"]
-            reasons.append(f"+{w['velocity_25']} growth hiring ({inp.job_count} open roles)")
+            pts += w["volume_25"]
+            reasons.append(
+                f"+{w['volume_25']} sizeable hiring footprint ({inp.job_count} open roles)"
+            )
+
+        ch = inp.change
+        if ch.history:  # "why now" points: only with two snapshots to compare
+            if ch.new_security_roles:
+                pts += w["change_new_security_role"]
+                reasons.append(
+                    f"+{w['change_new_security_role']} new security/compliance role since the "
+                    f"last snapshot: '{ch.new_security_roles[0]}'"
+                )
+            if ch.new_frameworks:
+                pts += w["change_new_framework"]
+                reasons.append(
+                    f"+{w['change_new_framework']} newly mentions {', '.join(ch.new_frameworks)} "
+                    f"in job posts"
+                )
+            if ch.open_roles_delta >= 10:
+                pts += w["change_roles_up"]
+                reasons.append(
+                    f"+{w['change_roles_up']} open roles up by {ch.open_roles_delta} "
+                    f"since the last snapshot"
+                )
 
         industry = (inp.industry or "").lower()
         if "TISAX" in fws and industry == "automotive":

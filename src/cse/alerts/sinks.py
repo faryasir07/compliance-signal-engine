@@ -20,6 +20,10 @@ def render_item(it: AlertItem, rank: int) -> str:
             f"*{where}*" + (f" · frameworks: {', '.join(it.frameworks)}" if it.frameworks else "")
         )
     lines.append("")
+    if it.why_now:
+        lines.append(f"**What changed** (vs the snapshot {it.window_days or 0:.1f} days earlier)")
+        lines.extend(f"- {c}" for c in it.why_now[:4])
+        lines.append("")
     lines.append("**Why call today**")
     lines.extend(f"- {r}" for r in it.reasons[:5])
     if it.evidence:
@@ -40,10 +44,25 @@ def render_markdown(report: AlertReport) -> str:
         f"{t.get('hot', 0)} hot, {t.get('warm', 0)} warm, {t.get('cold', 0)} cold.",
         "",
     ]
+    if "with_history" in t:
+        note = (
+            f"Change history available for {t['with_history']} of {t.get('accounts', 0)} accounts"
+        )
+        if not t["with_history"]:
+            note += " (first snapshot: changes appear from the next run)"
+        head.insert(3, note + ".\n")
     if not report.items:
         head.append("_No hot accounts today._")
     body = [render_item(it, i) for i, it in enumerate(report.items, 1)]
-    return "\n".join(head + body) + "\n"
+    movers: list[str] = []
+    if report.movers:
+        movers = ["## Changed since the previous snapshot", ""]
+        movers += [
+            f"- **{name}** (`{domain}`): " + "; ".join(facts[:3])
+            for name, domain, facts in report.movers
+        ]
+        movers.append("")
+    return "\n".join(head + body + movers) + "\n"
 
 
 class MarkdownReport:
@@ -101,13 +120,14 @@ class SlackWebhook:
         for it in report.items[:10]:
             why = "\n".join(f"• {r}" for r in it.reasons[:3])
             link = f"\n<{it.evidence[0][1]}|{it.evidence[0][0]}>" if it.evidence else ""
+            changed = "".join(f"\n:new: {c}" for c in it.why_now[:2])
             blocks.append(
                 {
                     "type": "section",
                     "text": {
                         "type": "mrkdwn",
-                        "text": f"*{it.name}* (`{it.domain}`) - *{it.score}*\n{why}{link}\n"
-                        f"_Next:_ {it.next_action}",
+                        "text": f"*{it.name}* (`{it.domain}`) - *{it.score}*{changed}\n"
+                        f"{why}{link}\n_Next:_ {it.next_action}",
                     },
                 }
             )

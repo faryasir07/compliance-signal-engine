@@ -15,6 +15,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip }
+      # Persist the SQLite DB between runs so snapshots accumulate and run-over-run changes appear.
+      # (Public data only; caches are scoped to this repository.)
+      - uses: actions/cache@v4
+        with:
+          path: cse.db
+          key: cse-db-${{ github.run_id }}
+          restore-keys: cse-db-
       - run: pip install .
       - run: cse run --rules-only
       - uses: actions/upload-artifact@v4

@@ -29,6 +29,7 @@ from cse.repositories import (
     RunRepo,
     ScoreRepo,
     SignalRepo,
+    SnapshotRepo,
 )
 from cse.services.leads import InboundLeadIn, process_lead
 from cse.services.pipeline import Deps, create_run, execute_run
@@ -152,6 +153,23 @@ def create_app(
                 schemas.ContactOut.model_validate(c) for c in ContactRepo(s).for_account(acc.id)
             ],
         )
+
+    @app.get("/accounts/{domain}/changes", tags=["accounts"])
+    def account_changes(domain: str, s: SessionDep) -> dict[str, object]:
+        """Run-over-run changes. `history` is false until two snapshots exist (no trend claims)."""
+        acc = AccountRepo(s).get_by_domain(domain)
+        if not acc:
+            raise ApiError(404, "not_found", f"account {domain} not found")
+        snaps = SnapshotRepo(s)
+        delta = snaps.delta(acc.id)
+        return {
+            "domain": acc.domain,
+            "snapshots": snaps.count(acc.id),
+            "history": delta is not None,
+            "window_days": None if delta is None else round(delta.window_days, 2),
+            "significant": bool(delta and delta.significant),
+            "facts": delta.facts() if delta else [],
+        }
 
     @app.get("/runs", response_model=list[schemas.RunOut], tags=["runs"])
     def list_runs(s: SessionDep, limit: Annotated[int, Query(ge=1, le=100)] = 20):

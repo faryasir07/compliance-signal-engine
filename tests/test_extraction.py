@@ -53,16 +53,16 @@ def test_enterprise_language():
     assert ("enterprise_language", None) in types(sigs)
 
 
-def test_hiring_velocity_buckets():
+def test_hiring_volume_buckets():
     now = datetime(2026, 1, 1, tzinfo=UTC)
     posts = [JobPost(f"Role {i}", f"https://x/{i}", posted_at=now) for i in range(27)]
     sigs = [
         s
         for s in extract_signals(posts, now=now, board_url="https://board")
-        if s.type == "hiring_velocity"
+        if s.type == "hiring_volume"
     ]
     assert {s.snippet for s in sigs} == {"20+ open roles", "25+ roles published in last 30 days"}
-    assert not [s for s in extract_signals(posts[:4], now=now) if s.type == "hiring_velocity"]
+    assert not [s for s in extract_signals(posts[:4], now=now) if s.type == "hiring_volume"]
 
 
 def test_content_hash_is_stable_and_account_scoped():

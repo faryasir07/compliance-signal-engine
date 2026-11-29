@@ -27,6 +27,11 @@ class Settings(BaseSettings):
     http_min_interval: float = Field(default=0.1, validation_alias="CSE_HTTP_MIN_INTERVAL")
     collect_concurrency: int = Field(default=8, validation_alias="CSE_COLLECT_CONCURRENCY")
 
+    # Change detection: minimum seconds between two snapshots of the same account
+    snapshot_min_interval: float = Field(
+        default=3600.0, validation_alias="CSE_SNAPSHOT_MIN_INTERVAL"
+    )
+
     # Scoring
     anthropic_api_key: str = Field(default="", validation_alias="ANTHROPIC_API_KEY")
     anthropic_model: str = Field(default="claude-haiku-5-5", validation_alias="CSE_ANTHROPIC_MODEL")
