@@ -1,0 +1,267 @@
+name,domain,country,industry
+Celonis,celonis.com,DE,SaaS
+Contentful,contentful.com,DE,SaaS
+Personio,personio.com,DE,SaaS
+DeepL,deepl.com,DE,SaaS
+SumUp,sumup.com,GB,Fintech
+Mollie,mollie.com,NL,Fintech
+Adyen,adyen.com,NL,Fintech
+Bird,bird.com,NL,SaaS
+Elastic,elastic.co,NL,SaaS
+Typeform,typeform.com,ES,SaaS
+Docplanner,docplanner.com,PL,Healthtech
+GetYourGuide,getyourguide.com,DE,SaaS
+N26,n26.com,DE,Fintech
+Trade Republic,traderepublic.com,DE,Fintech
+Taxfix,taxfix.com,DE,Fintech
+Pleo,pleo.io,DK,Fintech
+Mambu,mambu.com,DE,Fintech
+Solaris,solarisgroup.com,DE,Fintech
+Scalable Capital,scalable.capital,DE,Fintech
+Raisin,raisin.com,DE,Fintech
+Forto,forto.com,DE,SaaS
+Sennder,sennder.com,DE,SaaS
+Blinkist,blinkist.com,DE,SaaS
+Babbel,babbel.com,DE,SaaS
+Bitpanda,bitpanda.com,AT,Fintech
+Wefox,wefox.com,DE,Fintech
+Staffbase,staffbase.com,DE,SaaS
+Cognigy,cognigy.com,DE,SaaS
+Parloa,parloa.com,DE,SaaS
+Usercentrics,usercentrics.com,DE,SaaS
+Pitch,pitch.com,DE,SaaS
+TeamViewer,teamviewer.com,DE,SaaS
+SoSafe,sosafe.de,DE,SaaS
+Tines,tines.com,IE,SaaS
+Intercom,intercom.com,IE,SaaS
+Wayflyer,wayflyer.com,IE,Fintech
+Stripe,stripe.com,IE,Fintech
+Hotjar,hotjar.com,MT,SaaS
+Bolt,bolt.eu,EE,SaaS
+Wise,wise.com,GB,Fintech
+Revolut,revolut.com,GB,Fintech
+Monzo,monzo.com,GB,Fintech
+GoCardless,gocardless.com,GB,Fintech
+Checkout.com,checkout.com,GB,Fintech
+Paddle,paddle.com,GB,Fintech
+Onfido,onfido.com,GB,SaaS
+Snyk,snyk.io,GB,SaaS
+Thought Machine,thoughtmachine.net,GB,Fintech
+Zopa,zopa.com,GB,Fintech
+Starling Bank,starlingbank.com,GB,Fintech
+Klarna,klarna.com,SE,Fintech
+Tink,tink.com,SE,Fintech
+Einride,einride.tech,SE,Automotive
+Lunar,lunar.app,DK,Fintech
+Trustpilot,trustpilot.com,DK,SaaS
+Templafy,templafy.com,DK,SaaS
+Alan,alan.com,FR,Healthtech
+Qonto,qonto.com,FR,Fintech
+Doctolib,doctolib.com,FR,Healthtech
+Contentsquare,contentsquare.com,FR,SaaS
+Algolia,algolia.com,FR,SaaS
+Mirakl,mirakl.com,FR,SaaS
+PayFit,payfit.com,FR,SaaS
+Spendesk,spendesk.com,FR,Fintech
+Dataiku,dataiku.com,FR,SaaS
+Pennylane,pennylane.com,FR,Fintech
+Mistral AI,mistral.ai,FR,SaaS
+Aircall,aircall.io,FR,SaaS
+Malt,malt.com,FR,SaaS
+Criteo,criteo.com,FR,SaaS
+Ledger,ledger.com,FR,Fintech
+Swile,swile.co,FR,Fintech
+Bynder,bynder.com,NL,SaaS
+Backbase,backbase.com,NL,Fintech
+Sendcloud,sendcloud.com,NL,SaaS
+Productboard,productboard.com,CZ,SaaS
+Apify,apify.com,CZ,SaaS
+Kiwi.com,kiwi.com,CZ,SaaS
+Factorial,factorialhr.com,ES,SaaS
+TravelPerk,perk.com,ES,SaaS
+Holded,holded.com,ES,SaaS
+Satispay,satispay.com,IT,Fintech
+Scandit,scandit.com,CH,SaaS
+Nexthink,nexthink.com,CH,SaaS
+Acronis,acronis.com,CH,SaaS
+Dynatrace,dynatrace.com,AT,SaaS
+GoStudent,gostudent.org,AT,SaaS
+Tricentis,tricentis.com,AT,SaaS
+TTTech Auto,tttech-auto.com,AT,Automotive
+Elektrobit,elektrobit.com,DE,Automotive
+Wayve,wayve.ai,GB,Automotive
+Vay,vay.io,DE,Automotive
+Sono Motors,sonomotors.com,DE,Automotive
+Kopernikus Automotive,kopernikusauto.com,DE,Automotive
+Kry,kry.se,SE,Healthtech
+Ada Health,ada.com,DE,Healthtech
+Flo Health,flo.health,GB,Healthtech
+Oviva,oviva.com,CH,Healthtech
+Huma,huma.com,GB,Healthtech
+Kaia Health,kaiahealth.com,DE,Healthtech
+Clue,helloclue.com,DE,Healthtech
+Medwing,medwing.com,DE,Healthtech
+Sana Labs,sanalabs.com,SE,SaaS
+Vinted,vinted.com,LT,SaaS
+Bitwarden,bitwarden.com,US,SaaS
+Hopin,hopin.com,GB,SaaS
+Lokalise,lokalise.com,LV,SaaS
+Pipedrive,pipedrive.com,EE,SaaS
+Veriff,veriff.com,EE,SaaS
+Wolt,wolt.com,FI,SaaS
+Supermetrics,supermetrics.com,FI,SaaS
+Oura,ouraring.com,FI,Healthtech
+Smartly,smartly.io,FI,SaaS
+Vaadin,vaadin.com,FI,SaaS
+Aiven,aiven.io,FI,SaaS
+Visma,visma.com,NO,SaaS
+Cognite,cognite.com,NO,SaaS
+Kahoot,kahoot.com,NO,SaaS
+Vipps,vipps.no,NO,Fintech
+Storebrand,storebrand.no,NO,Fintech
+Epidemic Sound,epidemicsound.com,SE,SaaS
+Voi,voi.com,SE,SaaS
+Northvolt,northvolt.com,SE,Automotive
+Anyfin,anyfin.com,SE,Fintech
+Budbee,budbee.com,SE,SaaS
+Fortnox,fortnox.se,SE,SaaS
+Mentimeter,mentimeter.com,SE,SaaS
+Paradox,paradoxinteractive.com,SE,SaaS
+Sinch,sinch.com,SE,SaaS
+Truecaller,truecaller.com,SE,SaaS
+Zettle,zettle.com,SE,Fintech
+Neo4j,neo4j.com,SE,SaaS
+Unity,unity.com,DK,SaaS
+Zendesk,zendesk.com,DK,SaaS
+Planday,planday.com,DK,SaaS
+Pandora,pandoragroup.com,DK,SaaS
+Ravelin,ravelin.com,GB,SaaS
+Darktrace,darktrace.com,GB,SaaS
+Tessian,tessian.com,GB,SaaS
+Cleo,meetcleo.com,GB,Fintech
+Peak,peak.ai,GB,SaaS
+Improbable,improbable.io,GB,SaaS
+Graphcore,graphcore.ai,GB,SaaS
+Cazoo,cazoo.co.uk,GB,SaaS
+Quantexa,quantexa.com,GB,SaaS
+Moneybox,moneybox.app,GB,Fintech
+Marshmallow,marshmallow.com,GB,Fintech
+Zego,zego.com,GB,Fintech
+Tide,tide.co,GB,Fintech
+Ebury,ebury.com,GB,Fintech
+Railsr,railsr.com,GB,Fintech
+Divido,divido.com,GB,Fintech
+Yapily,yapily.com,GB,Fintech
+TrueLayer,truelayer.com,GB,Fintech
+Currencycloud,currencycloud.com,GB,Fintech
+ComplyAdvantage,complyadvantage.com,GB,SaaS
+Cleverbridge,cleverbridge.com,DE,SaaS
+Mobimeo,mobimeo.com,DE,SaaS
+Sitecore,sitecore.com,DK,SaaS
+Trivago,trivago.com,DE,SaaS
+Flix,flix.com,DE,SaaS
+Taxdoo,taxdoo.com,DE,SaaS
+Lengoo,lengoo.com,DE,SaaS
+Celonis SE,celonis.de,DE,SaaS
+Sumup Analytics,sumup.de,DE,Fintech
+Ottonova,ottonova.de,DE,Fintech
+Penta,getpenta.com,DE,Fintech
+Moss,getmoss.com,DE,Fintech
+Pliant,getpliant.com,DE,Fintech
+Upvest,upvest.co,DE,Fintech
+Finanzguru,finanzguru.de,DE,Fintech
+Lendico,lendico.de,DE,Fintech
+Billie,billie.io,DE,Fintech
+Mondu,mondu.ai,DE,Fintech
+Tier Mobility,tier.app,DE,SaaS
+Enpal,enpal.de,DE,SaaS
+1Komma5,1komma5.com,DE,SaaS
+Helsing,helsing.ai,DE,SaaS
+Black Forest Labs,blackforestlabs.ai,DE,SaaS
+Aleph Alpha,aleph-alpha.com,DE,SaaS
+Langdock,langdock.com,DE,SaaS
+Make,make.com,CZ,SaaS
+Zapier,zapier.com,US,SaaS
+Hetzner,hetzner.com,DE,SaaS
+IONOS,ionos.com,DE,SaaS
+Scout24,scout24.com,DE,SaaS
+Adjust,adjust.com,DE,SaaS
+AppsFlyer,appsflyer.com,IL,SaaS
+Cleanlab,cleanlab.ai,US,SaaS
+Rasa,rasa.com,DE,SaaS
+Camunda,camunda.com,DE,SaaS
+Anynines,anynines.com,DE,SaaS
+Giant Swarm,giantswarm.io,DE,SaaS
+Open-Xchange,open-xchange.com,DE,SaaS
+Nextcloud,nextcloud.com,DE,SaaS
+Proton,proton.me,CH,SaaS
+Infomaniak,infomaniak.com,CH,SaaS
+Sophos,sophos.com,GB,SaaS
+Bitdefender,bitdefender.com,RO,SaaS
+UiPath,uipath.com,RO,SaaS
+Pentest-Tools,pentest-tools.com,RO,SaaS
+Cyberhaven,cyberhaven.com,US,SaaS
+Vanta,vanta.com,US,SaaS
+Hexagon,hexagon.com,SE,Automotive
+Luminar,luminartech.com,US,Automotive
+Aeva,aeva.com,US,Automotive
+Sensirion,sensirion.com,CH,Automotive
+Infineon,infineon.com,DE,Automotive
+Mobileye,mobileye.com,IL,Automotive
+Cerence,cerence.com,US,Automotive
+BlackBerry QNX,blackberry.com,CA,Automotive
+Vector Informatik,vector.com,DE,Automotive
+dSPACE,dspace.com,DE,Automotive
+ETAS,etas.com,DE,Automotive
+Bertrandt,bertrandt.com,DE,Automotive
+Volocopter,volocopter.com,DE,Automotive
+Lilium,lilium.com,DE,Automotive
+Arrival,arrival.com,GB,Automotive
+Moia,moia.io,DE,Automotive
+Holo,holo.io,DE,Automotive
+Cariad,cariad.technology,DE,Automotive
+Wallbox,wallbox.com,ES,Automotive
+Ionity,ionity.eu,DE,Automotive
+Numbat,numbat.de,DE,Automotive
+Compleo,compleo-cs.de,DE,Automotive
+Sunfire,sunfire.de,DE,Automotive
+Quantum Systems,quantum-systems.com,DE,Automotive
+Isar Aerospace,isaraerospace.com,DE,Automotive
+Neura Robotics,neura-robotics.com,DE,Automotive
+Agile Robots,agilerobots.com,DE,Automotive
+Doctorly,doctorly.de,DE,Healthtech
+Cara Care,caracare.de,DE,Healthtech
+Teleclinic,teleclinic.com,DE,Healthtech
+Zava,zavamed.com,DE,Healthtech
+Avi Medical,avimedical.com,DE,Healthtech
+Nuvo,nuvo.health,DE,Healthtech
+Tandem Health,tandemhealth.ai,SE,Healthtech
+Cerebral,cerebral.com,US,Healthtech
+Sword Health,swordhealth.com,PT,Healthtech
+Feedzai,feedzai.com,PT,Fintech
+Talkdesk,talkdesk.com,PT,SaaS
+OutSystems,outsystems.com,PT,SaaS
+Unbabel,unbabel.com,PT,SaaS
+Defined.ai,defined.ai,PT,SaaS
+Remote,remote.com,PT,SaaS
+Hostelworld,hostelworld.com,IE,SaaS
+Workhuman,workhuman.com,IE,SaaS
+Fenergo,fenergo.com,IE,Fintech
+Flipdish,flipdish.com,IE,SaaS
+Permanent TSB,ptsb.ie,IE,Fintech
+Wefox Group,wefoxgroup.com,DE,Fintech
+Sevdesk,sevdesk.de,DE,SaaS
+Lexware,lexware.de,DE,SaaS
+Bonify,bonify.de,DE,Fintech
+Zenjob,zenjob.com,DE,SaaS
+Joblift,joblift.de,DE,SaaS
+Trustcloud,trustcloud.ai,US,SaaS
+Cobalt,cobalt.io,DE,SaaS
+Tresorit,tresorit.com,CH,SaaS
+Cryptshare,cryptshare.com,DE,SaaS
+Secunet,secunet.com,DE,SaaS
+Hornetsecurity,hornetsecurity.com,DE,SaaS
+Greenbone,greenbone.net,DE,SaaS
+Link11,link11.com,DE,SaaS
+Myra Security,myrasecurity.com,DE,SaaS
+Kiteworks,kiteworks.com,US,SaaS
