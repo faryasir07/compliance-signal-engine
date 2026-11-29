@@ -203,6 +203,33 @@ cse queue; cse dlq                # depth, schedules, dead letters (also GET /qu
 docker compose up --scale worker=3
 ```
 
+## Analytics warehouse (DuckDB)
+
+Postgres stays the system of record; analysis happens in a separate DuckDB file so heavy questions never touch the operational DB.
+
+```powershell
+cse warehouse refresh                       # rebuild warehouse/cse.duckdb (also runs after every successful pipeline job)
+cse warehouse queries                       # 14 named questions
+cse warehouse query tier_trend              # table | --format json | --format csv
+cse warehouse sql "SELECT industry, round(avg(score),1) AS avg FROM v_account_current GROUP BY 1"
+cse schedule wh --kind warehouse_refresh --every-minutes 60
+```
+
+- **Atomic refresh.** Everything is rebuilt into a private temp file, validated against the *source* row counts, then swapped in with
+  `os.replace`: readers never see a half-built file, a failed refresh leaves the old one untouched, and concurrent refreshes cannot
+  clobber each other's build. A bulk-insert rewrite took the real 2,363-row refresh from 31.3 s to 0.48 s.
+- **No personal data or free text.** Only counts, roles, tiers and timestamps are exported (no signal snippets, lead payloads, reasons or
+  next actions); evidence URLs lose their query strings and fragments (ATS links can carry tracking or referral tokens).
+- **Views.** `v_account_current`, `v_tier_daily` (latest tier carried forward per day), `v_tier_changes` (flags whether the *same* scorer
+  produced both scores, separating real movement from a rules-vs-LLM switch), `v_framework_demand`, `v_pipeline_health`,
+  `v_scorer_mix`, `v_lead_funnel`, `v_snapshot_movers`.
+- **Guarded ad-hoc SQL.** One `SELECT`/`WITH` only (comments stripped, no DDL/DML/`ATTACH`/`COPY`/file functions), opened read-only with
+  `enable_external_access=false`, 1 GB memory, 2 threads and a 15 s cancel timer. The regex is the first line of defence and the engine
+  settings are the second; a few harmless statements are over-blocked (anything containing words like `copy` or `load`).
+
+Real run (100 accounts, 494 score rows): the warehouse reproduces the operational tiers (19 hot / 27 warm / 54 cold), and
+`scorer_switches` shows where Claude and the rules disagree (for example `enpal.de`: rules 83 hot vs Claude 58 warm).
+
 ## Observability (Prometheus + Grafana)
 
 ```powershell

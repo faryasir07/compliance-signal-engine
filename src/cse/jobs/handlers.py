@@ -10,9 +10,10 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from cse.config import Settings
 from cse.db import session_scope
-from cse.jobs.store import PermanentError
+from cse.jobs.store import JobQueue, PermanentError
 from cse.services.pipeline import Deps, create_run, execute_run
 from cse.services.seed import load_seed
+from cse.warehouse import refresh_warehouse
 
 SEED_PATH = Path("seeds/companies.csv")
 PIPELINE_KEYS = {"limit", "llm_top", "rules_only", "no_enrich", "seed"}
@@ -45,7 +46,23 @@ def pipeline_handler(
         )
         if result["status"] == "failed":
             raise PipelineJobFailed(f"run #{run_id} failed: {result['errors'][:1]}")
+        # keep the analytics warehouse fresh; deduplicated, so overlapping runs queue one refresh
+        with session_scope(factory) as s:
+            JobQueue(s).enqueue("warehouse_refresh", dedupe_key="warehouse")
         return {"run_id": run_id, "status": result["status"]}
+
+    return handle
+
+
+def warehouse_handler(
+    factory: sessionmaker[Session], path: str
+) -> Callable[[dict[str, Any]], dict[str, Any]]:
+    def handle(payload: dict[str, Any]) -> dict[str, Any]:
+        if payload:
+            raise PermanentError(f"unknown payload keys: {sorted(payload)}")
+        with session_scope(factory) as s:
+            out = refresh_warehouse(s, path)
+        return {"rows": sum(out["rows"].values()), "seconds": out["seconds"]}
 
     return handle
 
@@ -54,5 +71,8 @@ def build_handlers(
     settings: Settings, factory: sessionmaker[Session]
 ) -> dict[str, Callable[[dict[str, Any]], dict[str, Any] | None]]:
     return {
-        "pipeline": pipeline_handler(factory, lambda use_llm: Deps.from_settings(settings, use_llm))
+        "pipeline": pipeline_handler(
+            factory, lambda use_llm: Deps.from_settings(settings, use_llm)
+        ),
+        "warehouse_refresh": warehouse_handler(factory, settings.warehouse_path),
     }

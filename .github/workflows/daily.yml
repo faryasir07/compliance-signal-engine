@@ -24,6 +24,19 @@ jobs:
           restore-keys: cse-db-
       - run: pip install .
       - run: cse run --rules-only
+      - run: cse warehouse refresh
+      - name: Warehouse summary
+        run: |
+          for q in tier_distribution framework_demand top_hot; do
+            echo "### $q" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            cse warehouse query "$q" --limit 15 >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: hot-accounts-report, path: reports/ }
+        with:
+          name: hot-accounts-report
+          path: |
+            reports/
+            warehouse/

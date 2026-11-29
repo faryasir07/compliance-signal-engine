@@ -33,6 +33,7 @@ from cse.services.pipeline import Deps, create_run, execute_run
 from cse.services.score import score_accounts
 from cse.services.seed import load_seed
 from cse.services.sync import sync_crm
+from cse.warehouse import NAMED, UnsafeSql, refresh_warehouse, run_named, run_select
 
 app = typer.Typer(help="Compliance Signal Engine", no_args_is_help=True, add_completion=False)
 SeedOpt = Annotated[Path, typer.Option(help="Seed CSV")]
@@ -285,13 +286,96 @@ def schedule_cmd(
     every_minutes: Annotated[int, typer.Option(min=1)] = 1440,
     rules_only: bool = False,
     llm_top: Annotated[int | None, typer.Option()] = None,
+    kind: Annotated[str, typer.Option(help="pipeline | warehouse_refresh")] = "pipeline",
 ) -> None:
-    """Create/update an interval schedule for the pipeline job (default: daily)."""
+    """Create/update an interval schedule (default: the pipeline job, daily)."""
+    if kind not in ("pipeline", "warehouse_refresh"):
+        raise typer.BadParameter("use pipeline or warehouse_refresh", param_hint="--kind")
     _, factory = _ctx()
-    payload = {k: v for k, v in {"rules_only": rules_only, "llm_top": llm_top}.items() if v}
+    opts = {"rules_only": rules_only, "llm_top": llm_top} if kind == "pipeline" else {}
+    payload = {k: v for k, v in opts.items() if v}
     with session_scope(factory) as s:
-        sch = JobQueue(s).upsert_schedule(name, "pipeline", every_minutes * 60, payload)
+        sch = JobQueue(s).upsert_schedule(name, kind, every_minutes * 60, payload)
         _out({"name": sch.name, "every_minutes": every_minutes, "next_run_at": sch.next_run_at})
+
+
+warehouse_app = typer.Typer(help="DuckDB analytics warehouse", no_args_is_help=True)
+app.add_typer(warehouse_app, name="warehouse")
+
+
+def _table(cols: list[str], rows: list[tuple[object, ...]]) -> str:
+    cells = [[("" if v is None else str(v)) for v in r] for r in rows]
+    widths = [max([len(c)] + [len(r[i]) for r in cells]) for i, c in enumerate(cols)]
+    line = lambda vals: "  ".join(v.ljust(w) for v, w in zip(vals, widths, strict=True))  # noqa: E731
+    return "\n".join([line(cols), line(["-" * w for w in widths]), *[line(r) for r in cells]])
+
+
+@warehouse_app.command("refresh")
+def warehouse_refresh(path: Annotated[str | None, typer.Option(help="DuckDB file")] = None) -> None:
+    """Rebuild the warehouse from the operational database (atomic swap)."""
+    settings, factory = _ctx()
+    with session_scope(factory) as s:
+        _out(refresh_warehouse(s, path or settings.warehouse_path))
+
+
+@warehouse_app.command("queries")
+def warehouse_queries() -> None:
+    """List the named analytics queries."""
+    for name, (desc, _) in sorted(NAMED.items()):
+        typer.echo(f"{name:20} {desc}")
+
+
+@warehouse_app.command("query")
+def warehouse_query(
+    name: str,
+    limit: Annotated[int, typer.Option(min=1, max=5000)] = 50,
+    fmt: Annotated[str, typer.Option("--format", help="table | json | csv")] = "table",
+    path: Annotated[str | None, typer.Option(help="DuckDB file")] = None,
+) -> None:
+    """Run a named analytics query."""
+    settings = get_settings()
+    try:
+        cols, rows = run_named(path or settings.warehouse_path, name, limit)
+    except (KeyError, FileNotFoundError) as e:
+        typer.echo(str(e.args[0]), err=True)
+        raise typer.Exit(2) from None
+    _emit(cols, rows, fmt)
+
+
+@warehouse_app.command("sql")
+def warehouse_sql(
+    query: str,
+    limit: Annotated[int, typer.Option(min=1, max=5000)] = 100,
+    fmt: Annotated[str, typer.Option("--format", help="table | json | csv")] = "table",
+    path: Annotated[str | None, typer.Option(help="DuckDB file")] = None,
+) -> None:
+    """Run ad-hoc read-only SQL (a single SELECT/WITH; the file is opened read-only)."""
+    settings = get_settings()
+    try:
+        cols, rows = run_select(path or settings.warehouse_path, query, limit)
+    except (UnsafeSql, FileNotFoundError) as e:
+        typer.echo(f"rejected: {e}", err=True)
+        raise typer.Exit(2) from None
+    except Exception as e:  # DuckDB parser/binder errors
+        typer.echo(f"query failed: {e}", err=True)
+        raise typer.Exit(1) from None
+    _emit(cols, rows, fmt)
+
+
+def _emit(cols: list[str], rows: list[tuple[object, ...]], fmt: str) -> None:
+    if fmt == "json":
+        _out([dict(zip(cols, r, strict=True)) for r in rows])
+    elif fmt == "csv":
+        import csv as _csv
+        import io
+
+        buf = io.StringIO()
+        w = _csv.writer(buf)
+        w.writerow(cols)
+        w.writerows(rows)
+        typer.echo(buf.getvalue().rstrip("\n"))
+    else:
+        typer.echo(_table(cols, rows))
 
 
 @app.command("queue")

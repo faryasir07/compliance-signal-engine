@@ -18,6 +18,9 @@ class Settings(BaseSettings):
         validation_alias="CSE_USER_AGENT",
     )
     reports_dir: str = Field(default="reports", validation_alias="CSE_REPORTS_DIR")
+    warehouse_path: str = Field(
+        default="warehouse/cse.duckdb", validation_alias="CSE_WAREHOUSE_PATH"
+    )
     log_level: str = Field(default="INFO", validation_alias="CSE_LOG_LEVEL")
 
     # HTTP behaviour

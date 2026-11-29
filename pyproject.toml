@@ -6,7 +6,7 @@ requires-python = ">=3.12"
 dependencies = [
   "fastapi>=0.110", "uvicorn>=0.29", "sqlalchemy>=2.0", "alembic>=1.13",
   "pydantic>=2.6", "pydantic-settings>=2.2", "httpx>=0.27", "typer>=0.12",
-  "structlog>=24.1", "rapidfuzz>=3.6", "psycopg[binary]>=3.1", "prometheus-client>=0.20",
+  "structlog>=24.1", "rapidfuzz>=3.6", "psycopg[binary]>=3.1", "prometheus-client>=0.20", "duckdb>=1.0",
 ]
 
 [project.optional-dependencies]
@@ -48,3 +48,4 @@ warn_unused_ignores = true
 "tests/*" = ["E501", "B017", "B011"]
 "scripts/*" = ["E501"]
 "src/cse/brief/*" = ["E501"]  # long human-readable claim templates
+"src/cse/warehouse/*" = ["E501"]  # SQL text

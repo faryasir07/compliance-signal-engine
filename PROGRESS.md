@@ -55,10 +55,14 @@ SLACK_WEBHOOK_URL when reached; keep `.vscode/` ignored. Repo stays PRIVATE unti
   dashboard drafted by a subagent, validated by me). Compose gets prometheus + grafana (loopback only). Verified in Docker on real data:
   targets up, gauges match the DB, promtool OK, 15/15 rules healthy, 30/30 dashboard queries OK, `ApiTargetDown` fired after its 2m `for`.
   Caveats: /metrics is unauthenticated until B9; rules-only scoring bypasses the provider chain, so scorer metrics cover the LLM stage only.
-- [ ] B6 warehouse | [ ] B7 scale test | [ ] B8 dashboard | [ ] B9 hardening | [ ] B10 live integrations | [ ] B11 docs + v1.0.0
+- [x] B6 DuckDB warehouse (`warehouse/`, `cse warehouse refresh|queries|query|sql`, scheduled `warehouse_refresh` job, auto-queued after each pipeline job):
+  atomic private-temp swap validated vs source counts, no PII/free text, 8 views, 14 named queries, guarded read-only SQL (timeout/memory limits).
+  Real data: 2,363 rows, refresh 0.48 s after bulk-insert rewrite (was 31 s); tiers match Postgres. Review subagent: 7 findings, 6 fixed, 1 documented (guard over-blocks some harmless words).
+  daily.yml refreshes + summarises the warehouse. 278 tests, 98% cov.
+- [ ] B7 scale test | [ ] B8 dashboard | [ ] B9 hardening | [ ] B10 live integrations | [ ] B11 docs + v1.0.0
 
 ## Next step
-B6: DuckDB warehouse (export scores/signals/snapshots/runs; analytics queries; scheduled refresh).
+B7: 10x scale test (synthetic 1,000 accounts: collect->score->sync->alert, queue, warehouse; report p95s, DB indexes, bottlenecks).
 
 ## Known issues / notes for Milestone B
 - Fixed during A8: DORA regex matched DevOps 'DORA metrics' (now rejected by context); LLM top-N ranking drifted by mixing scorers (now ranks by rules score; regression test).

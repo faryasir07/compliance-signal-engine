@@ -284,7 +284,7 @@ def test_pipeline_handler_runs_pipeline_and_retries_on_failed_run(seeded, settin
 
 
 def test_build_handlers_registers_pipeline(settings: Settings, factory):
-    assert set(build_handlers(settings, factory)) == {"pipeline"}
+    assert set(build_handlers(settings, factory)) == {"pipeline", "warehouse_refresh"}
 
 
 def test_queue_endpoints_and_cli(settings, factory, monkeypatch):

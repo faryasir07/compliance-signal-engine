@@ -38,7 +38,7 @@ services:
       SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     healthcheck: { disable: true }
-    volumes: [./reports:/app/reports]
+    volumes: [./reports:/app/reports, whdata:/app/warehouse]
     stop_grace_period: 120s
 
   scheduler:
@@ -76,3 +76,4 @@ volumes:
   pgdata:
   promdata:
   grafanadata:
+  whdata:   # DuckDB warehouse: docker compose exec worker cse warehouse query tier_distribution

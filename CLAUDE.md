@@ -26,6 +26,7 @@ Public-signal pipeline: job-board APIs -> signals -> score -> CRM sync -> alerts
 - `scoring/` base, rules (explainable weights), llm (ClaudeCode CLI + Anthropic API), chain (fallback)
 - `crm/` LocalCRM, HubSpotCRM (v3) | `alerts/` MarkdownReport, SlackWebhook
 - `brief/` evidence index + writers (deterministic / Claude) + citation `verifier` + safe `render`; `services/brief.py`; `privacy.py` PII redaction
+- `warehouse/` DuckDB export (atomic swap, no PII), views, guarded read-only SQL; `cse warehouse ...`
 - `metrics.py` Prometheus registry (bounded labels only) + `DbStateCollector`; `ops/` prometheus, alert rules, grafana dashboard
 - `evals.py` gold-set metrics (P/R/F1, Cohen's kappa); `scoring/factcheck.py` every LLM reason must match stored facts; `evals/` gold set + report
 - `changes.py` pure snapshot diff (`compute_delta`, `Delta.facts()`); snapshots via `SnapshotRepo`; `scoring/guards.py` trend guard
@@ -55,6 +56,7 @@ docker compose up -d postgres      # then set CSE_DATABASE_URL=postgresql+psycop
 Env vars: see `.env.example`. Default DB if unset: `sqlite:///./cse.db`.
 
 ## Gotchas
+- Warehouse never receives free text/payloads/snippets; add columns deliberately and keep `tests/test_warehouse.py::test_no_free_text...` green.
 - Metric labels must stay bounded: never label by domain, account id, job id or free text.
 - Eval integrity: tune ONLY on `evals/gold.csv` rows with split=tuning (`scripts/tune_rules.py`); look at held_out once. Gold labels are Claude-drafted (no human review) - say so wherever metrics are quoted.
 - Signals are re-synced to the live board on every collect (`SignalRepo.replace_current`); history lives in `account_snapshots`.
