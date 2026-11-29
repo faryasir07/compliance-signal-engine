@@ -40,8 +40,10 @@ class AccountRepo:
     def count(self) -> int:
         return self.s.scalar(select(func.count(Account.id))) or 0
 
-    def latest_scores(self) -> dict[int, Score]:
+    def latest_scores(self, scorer: str | None = None) -> dict[int, Score]:
         sub = select(func.max(Score.id)).group_by(Score.account_id)
+        if scorer:
+            sub = sub.where(Score.scorer == scorer)
         return {sc.account_id: sc for sc in self.s.scalars(select(Score).where(Score.id.in_(sub)))}
 
     def list_with_scores(

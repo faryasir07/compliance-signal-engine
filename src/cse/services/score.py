@@ -54,11 +54,14 @@ def score_accounts(
         counts["scored"] += 1
 
     if chain and llm_top_n > 0:
+        # Rank candidates by the deterministic score so the LLM set is stable across runs
+        # (ranking by "latest score" would mix scorers and let the set drift beyond top-N).
         latest = accounts.latest_scores()
-        ranked = sorted(latest.values(), key=lambda s: s.score, reverse=True)
+        ranked = sorted(accounts.latest_scores("rules").values(), key=lambda s: -s.score)
         for sc in [s for s in ranked if s.account_id in inputs][:llm_top_n]:
             inp = inputs[sc.account_id]
-            if sc.scorer != "rules" and sc.input_hash == inp.input_hash() and not force:
+            current = latest[sc.account_id]
+            if current.scorer != "rules" and current.input_hash == inp.input_hash() and not force:
                 continue
             try:
                 res, used = chain.score(inp)

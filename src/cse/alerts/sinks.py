@@ -35,7 +35,8 @@ def render_markdown(report: AlertReport) -> str:
     head = [
         f"# Hot accounts - {report.generated_at:%Y-%m-%d}",
         "",
-        f"{f'Run #{report.run_id}: ' if report.run_id else ''}{t.get('accounts', 0)} accounts scored, "
+        f"{f'Run #{report.run_id}: ' if report.run_id else ''}"
+        f"{t.get('accounts', 0)} accounts scored, "
         f"{t.get('hot', 0)} hot, {t.get('warm', 0)} warm, {t.get('cold', 0)} cold.",
         "",
     ]

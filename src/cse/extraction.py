@@ -15,10 +15,15 @@ FRAMEWORK_PATTERNS: dict[str, re.Pattern[str]] = {
     "TISAX": re.compile(r"\bTISAX\b", re.I),
     "GDPR": re.compile(r"\b(?:GDPR|DSGVO|General Data Protection Regulation)\b", re.I),
     "NIS2": re.compile(r"\bNIS[\s\-]?2\b", re.I),
+    # case-sensitive: avoids first names such as "Dora"
+    "DORA": re.compile(r"\bDORA\b|\bDigital Operational Resilience\b"),
+}
+
+# "DORA" is also the DevOps Research & Assessment metric set; reject those contexts.
+REJECT_CONTEXT: dict[str, re.Pattern[str]] = {
     "DORA": re.compile(
-        r"\bDORA\b(?!\s+(?:metrics?|research|report|four|key|capabilit))"
-        r"|\bDigital Operational Resilience\b"
-    ),  # case-sensitive: avoids names
+        r"devops|metrics?\b|\bSPACE\b|four keys|deployment frequency|lead time|cycle time", re.I
+    ),
 }
 
 SECURITY_TITLE = re.compile(
@@ -83,14 +88,19 @@ def extract_signals(
     for post in posts:
         text = f"{post.title}. {post.description}"
         for fw, pat in FRAMEWORK_PATTERNS.items():
-            m = pat.search(text)
-            if m and (fw, post.url, "fw") not in seen:
+            if (fw, post.url, "fw") in seen:
+                continue
+            reject = REJECT_CONTEXT.get(fw)
+            for m in pat.finditer(text):
+                if reject and reject.search(text[max(0, m.start() - 30) : m.end() + 30]):
+                    continue
                 seen.add((fw, post.url, "fw"))
                 out.append(
                     SignalCandidate(
                         "framework_mention", post.url, _context(text, m.start(), m.end()), fw
                     )
                 )
+                break
         if is_security_role(post.title):
             out.append(SignalCandidate("security_hiring", post.url, post.title.strip()))
         em = ENTERPRISE_PATTERNS.search(text)

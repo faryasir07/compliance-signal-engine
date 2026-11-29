@@ -1,0 +1,30 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: cse
+      POSTGRES_PASSWORD: cse
+      POSTGRES_DB: cse
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cse -d cse"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      CSE_DATABASE_URL: postgresql+psycopg://cse:cse@postgres:5432/cse
+      CSE_WEBHOOK_SECRET: ${CSE_WEBHOOK_SECRET:-change-me}
+      HUBSPOT_TOKEN: ${HUBSPOT_TOKEN:-}
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    ports: ["8000:8000"]
+    volumes: [./reports:/app/reports]
+
+volumes:
+  pgdata:

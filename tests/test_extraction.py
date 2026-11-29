@@ -27,6 +27,11 @@ def test_dora_devops_metrics_is_not_the_regulation():
     fw = [s for s in extract_signals([p]) if s.framework == "DORA"]
     assert len(fw) == 1 and "comply" in fw[0].snippet
     assert not [s for s in extract_signals([post("x", "Improve DORA metrics")]) if s.framework]
+    assert not [
+        s
+        for s in extract_signals([post("x", "success via data (DORA/SPACE frameworks)")])
+        if s.framework
+    ]
 
 
 def test_dora_is_case_sensitive_to_avoid_names():

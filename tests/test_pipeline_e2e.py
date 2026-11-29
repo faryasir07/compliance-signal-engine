@@ -184,3 +184,46 @@ def test_local_crm_and_markdown_defaults_are_used_without_tokens(settings):
     assert isinstance(d.crm, LocalCRM) and isinstance(d.sinks[0], MarkdownReport)
     assert build_chain(settings, use_llm=False).scorers[0].name == "rules"
     assert upgrade_schema is not None and Account is not None
+
+
+def test_llm_top_n_is_stable_across_runs(factory):
+    """Regression: ranking by the latest (mixed-scorer) score let the LLM set grow beyond top-N."""
+    from cse.dedup import Company
+    from cse.models import utcnow
+    from cse.scoring import RulesScorer, ScorerChain
+    from cse.services.score import score_accounts
+
+    class FakeLLM:
+        name = "claude_code"
+        calls = 0
+
+        def score(self, inp):
+            FakeLLM.calls += 1
+            res = RulesScorer().score(inp)
+            return res.model_copy(update={"score": 60, "tier": "warm"})
+
+    with session_scope(factory) as s:
+        from cse.extraction import SignalCandidate
+        from cse.repositories import SignalRepo
+
+        for i in range(6):
+            acc, _ = AccountRepo(s).upsert_company(
+                Company(f"A{i}", f"a{i}.example", "DE", "SaaS", "ashby", "x")
+            )
+            acc.last_collected_at = utcnow()
+            acc.job_count = 10
+            SignalRepo(s).add_new(
+                acc.id,
+                [
+                    SignalCandidate("framework_mention", f"https://e/{i}/{j}", f"s{j}", fw)
+                    for j, fw in enumerate(["SOC 2", "ISO 27001", "TISAX"][: 1 + i % 3])
+                ],
+            )
+    chain = ScorerChain([FakeLLM(), RulesScorer()])
+    with session_scope(factory) as s:
+        assert score_accounts(s, chain, llm_top_n=3)["llm_scored"] == 3
+    with session_scope(factory) as s:
+        again = score_accounts(s, chain, llm_top_n=3)
+    assert (
+        again["llm_scored"] == 0 and FakeLLM.calls == 3
+    )  # LLM scores (60) < rules (>60) must not reshuffle the set
