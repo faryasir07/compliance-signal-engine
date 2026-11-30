@@ -74,11 +74,7 @@ SLACK_WEBHOOK_URL when reached; keep `.vscode/` ignored. Repo stays PRIVATE unti
   (12 accounts), Docker stack with auth (401/403/303 matrix, login flow, Prometheus bearer scrape, hostile Host 400).
 - [x] B10 live integrations: HubSpot (service key) preflight green, 3-company live write then all 100 synced (100 created, 0 failed, re-run = 100 skipped, `--force` on 3 = updated not duplicated); Slack webhook live (test + hot-accounts alert, 15 hot) after rotating a webhook exposed in a screenshot. Secrets redacted from URLs/logs; `cse integrations check`; `cse sync --dry-run/--limit/--yes` guard; `docs/DEPLOYMENT.md`. Found: Slack sink reports success even when delivery is unverified (documented).
 
-## Next step
-B10: live HubSpot + Slack and a deployment guide. STOP AND ASK THE USER for HUBSPOT_TOKEN and SLACK_WEBHOOK_URL before anything live (keep them in `.env` only, never in files that are committed).
+- [x] B11 docs + v1.0.0: README v2 (live integrations, docs index, limits), 7 ADRs (`docs/adr/`), `docs/RUNBOOK.md`, `docs/FINAL_REPORT.md` (resume bullets per role, 2-minute demo script, public-release checklist); tests made hermetic against a real `.env` (autouse fixture blanks HUBSPOT/SLACK/ANTHROPIC); git history scanned, no secrets. Tagged v1.0.0.
 
-## Known issues / notes for Milestone B
-- Fixed during A8: DORA regex matched DevOps 'DORA metrics' (now rejected by context); LLM top-N ranking drifted by mixing scorers (now ranks by rules score; regression test).
-- Signals are append-only: a signal for a job that was later closed stays in `signals`; snapshots reflect the live board, so use them (not signals) for "what is open now".
-- Enrichment follows redirects to other hosts without re-checking robots.txt of the target host (documented trade-off).
-- Alert `Run #` is omitted for the standalone `cse alert` command.
+## Next step
+All phases done. Before publishing: see the checklist at the end of `docs/FINAL_REPORT.md` (git author email, secret scan, private vulnerability reporting, demo GIF, optional human label pass).
