@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Runs - Compliance Signal Engine{% endblock %}
+{% block content %}
+<h1>Runs and queue</h1>
+<section class="cards">
+  <div class="card"><span class="n">{{ queue.queued }}</span><span class="l">queued</span></div>
+  <div class="card"><span class="n">{{ queue.running }}</span><span class="l">running</span></div>
+  <div class="card"><span class="n">{{ queue.succeeded }}</span><span class="l">succeeded</span></div>
+  <div class="card {% if queue.dead %}warn{% endif %}"><span class="n">{{ queue.dead }}</span><span class="l">dead letters</span></div>
+</section>
+<h2>Pipeline runs</h2>
+{% include "_runs_table.html" %}
+{% if dead %}
+<h2>Dead letters</h2>
+<table>
+  <thead><tr><th>Job</th><th>Kind</th><th>Attempts</th><th>Last error</th></tr></thead>
+  <tbody>{% for j in dead %}<tr><td>#{{ j.id }}</td><td>{{ j.kind }}</td><td>{{ j.attempts }}</td><td>{{ (j.last_error or "")[:200] }}</td></tr>{% endfor %}</tbody>
+</table>
+<p class="muted">Replay with <code>cse dlq --requeue ID</code>.</p>
+{% endif %}
+{% endblock %}

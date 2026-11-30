@@ -1,0 +1,17 @@
+<table>
+  <thead><tr><th>Run</th><th>Kind</th><th>Status</th><th>Started (UTC)</th><th>Collected</th><th>Failed</th><th>New signals</th></tr></thead>
+  <tbody>
+  {% for r in runs %}
+    <tr>
+      <td>#{{ r.id }}</td><td>{{ r.kind }}</td>
+      <td><span class="badge {{ 'warm' if r.status == 'partial' else ('hot' if r.status == 'failed' else 'cold') }}">{{ r.status }}</span></td>
+      <td>{{ r.started_at | dt }}</td>
+      <td>{{ (r.counts or {}).get("collected", "") }}</td>
+      <td>{{ (r.counts or {}).get("failed", "") }}</td>
+      <td>{{ (r.counts or {}).get("new_signals", "") }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="muted">No runs yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>

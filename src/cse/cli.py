@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 import re
 import signal
@@ -17,13 +18,13 @@ from cse import metrics as metrics_mod
 from cse.brief.writers import ClaudeBriefWriter
 from cse.config import Settings, get_settings
 from cse.db import make_engine, make_session_factory, session_scope, upgrade_schema
-from cse.evals import evaluate_scorer, gold_inputs, load_gold
+from cse.evals import evaluate_scorer, feedback_rows, gold_inputs, load_gold
 from cse.jobs import JobQueue, Worker
 from cse.jobs.handlers import build_handlers
 from cse.jobs.scheduler import run_scheduler
 from cse.logging import configure_logging
 from cse.models import Account, Score
-from cse.repositories import AccountRepo, RunRepo, SnapshotRepo
+from cse.repositories import AccountRepo, FeedbackRepo, RunRepo, SnapshotRepo
 from cse.scoring import RulesScorer
 from cse.scoring.llm import ClaudeCodeScorer
 from cse.services import alerting
@@ -201,11 +202,17 @@ def eval_cmd(
     gold: Annotated[Path, typer.Option(help="Gold CSV")] = Path("evals/gold.csv"),
     split: Annotated[str | None, typer.Option(help="tuning | held_out (default: both)")] = None,
     scorer: Annotated[str, typer.Option(help="rules | claude_code | anthropic_api")] = "rules",
+    feedback: Annotated[
+        bool, typer.Option("--feedback", help="Use human dashboard verdicts instead of gold.csv")
+    ] = False,
 ) -> None:
     """Compare a scorer's tiers with the gold labels (precision/recall/F1, kappa, confusion)."""
     _, factory = _ctx()
-    rows = load_gold(gold)
     with session_scope(factory) as s:
+        rows = feedback_rows(s) if feedback else load_gold(gold)
+        if not rows:
+            typer.echo("no feedback yet: open /ui and give some verdicts", err=True)
+            raise typer.Exit(2)
         inputs = gold_inputs(s, rows)
         if scorer == "rules":
             rs = RulesScorer()
@@ -217,7 +224,7 @@ def eval_cmd(
             }
             tiers = {d: by_domain[d] for d in inputs if d in by_domain}
             inputs = {d: i for d, i in inputs.items() if d in tiers}
-    splits = [split] if split else ["tuning", "held_out", None]
+    splits = [None] if feedback else ([split] if split else ["tuning", "held_out", None])
     _out(
         {
             (sp or "all"): evaluate_scorer(rows, inputs, lambda i: tiers[i.domain], sp)
@@ -376,6 +383,60 @@ def _emit(cols: list[str], rows: list[tuple[object, ...]], fmt: str) -> None:
         typer.echo(buf.getvalue().rstrip("\n"))
     else:
         typer.echo(_table(cols, rows))
+
+
+feedback_app = typer.Typer(help="Human verdicts from the dashboard", no_args_is_help=True)
+app.add_typer(feedback_app, name="feedback")
+
+
+@feedback_app.command("summary")
+def feedback_summary() -> None:
+    """How many accounts have a human verdict and how often it agrees with the shown tier."""
+    _, factory = _ctx()
+    with session_scope(factory) as s:
+        _out(FeedbackRepo(s).summary())
+
+
+@feedback_app.command("export")
+def feedback_export(
+    out: Annotated[Path, typer.Option(help="CSV (gold.csv columns plus context)")] = Path(
+        "evals/feedback.csv"
+    ),
+) -> None:
+    """Write the latest verdict per account as a gold-compatible CSV (notes are redacted)."""
+    _, factory = _ctx()
+    with session_scope(factory) as s:
+        by_id = {a.id: a.domain for a in AccountRepo(s).all()}
+        latest = sorted(FeedbackRepo(s).latest_by_account().values(), key=lambda f: f.id)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with out.open("w", encoding="utf-8", newline="") as f:
+            w = csv.writer(f)
+            w.writerow(
+                [
+                    "domain",
+                    "split",
+                    "gold_label",
+                    "label_source",
+                    "rationale",
+                    "tier_at_time",
+                    "scorer",
+                    "created_at",
+                ]
+            )
+            for fb in latest:
+                w.writerow(
+                    [
+                        by_id[fb.account_id],
+                        "feedback",
+                        fb.label,
+                        "human-feedback",
+                        fb.note,
+                        fb.tier_at_time or "",
+                        fb.scorer or "",
+                        fb.created_at.isoformat(),
+                    ]
+                )
+        _out({"path": str(out), "rows": len(latest)})
 
 
 @app.command("bench")

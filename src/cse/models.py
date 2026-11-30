@@ -161,6 +161,29 @@ class AccountSnapshot(Base):
     has_trust_page: Mapped[bool | None] = mapped_column(Boolean)
 
 
+class Feedback(Base):
+    """A reviewer's verdict on an account's tier, given in the dashboard.
+
+    No personal data: no reviewer name, and the note is redacted and short. The latest feedback per
+    account is that account's human label."""
+
+    __tablename__ = "feedback"
+    __table_args__ = (
+        CheckConstraint("label IN ('hot','warm','cold')", name="ck_feedback_label"),
+        Index("ix_feedback_account_created", "account_id", "created_at"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    account_id: Mapped[int] = mapped_column(ForeignKey("accounts.id", ondelete="CASCADE"))
+    label: Mapped[str] = mapped_column(String(8))
+    note: Mapped[str] = mapped_column(String(240), default="")
+    score_id: Mapped[int | None] = mapped_column(Integer)  # the score the reviewer was judging
+    tier_at_time: Mapped[str | None] = mapped_column(String(8))
+    scorer: Mapped[str | None] = mapped_column(String(32))
+    source: Mapped[str] = mapped_column(String(16), default="ui")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class Job(Base):
     """Durable queue row. Claimed with SELECT ... FOR UPDATE SKIP LOCKED on Postgres.
 

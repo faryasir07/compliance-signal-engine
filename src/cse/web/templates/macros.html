@@ -1,0 +1,14 @@
+{% macro badge(tier) -%}
+  {%- if tier -%}<span class="badge {{ tier }}">{{ tier }}</span>{%- else -%}<span class="badge none">unscored</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro chips(items) -%}
+  {%- for name in items -%}<span class="chip">{{ name }}</span>{%- endfor -%}
+{%- endmacro %}
+
+{% macro cites(verdict, urls) -%}
+  {%- for c in verdict.claim.cites -%}
+    {%- set u = (urls.get(c) or "") | safe_url -%}
+    {%- if u %} <a class="cite" href="{{ u }}" rel="noopener noreferrer nofollow" target="_blank">[{{ c }}]</a>{% endif -%}
+  {%- endfor -%}
+{%- endmacro %}

@@ -39,6 +39,10 @@ TABLES: dict[str, str] = {
         CREATE TABLE fact_inbound_lead (
             id INTEGER PRIMARY KEY, account_id INTEGER, score INTEGER, routed_to VARCHAR,
             created_at TIMESTAMP)""",
+    "fact_feedback": """
+        CREATE TABLE fact_feedback (
+            id INTEGER PRIMARY KEY, account_id INTEGER, label VARCHAR, tier_at_time VARCHAR,
+            scorer VARCHAR, source VARCHAR, created_at TIMESTAMP)""",
     "meta": "CREATE TABLE meta (key VARCHAR PRIMARY KEY, value VARCHAR)",
 }
 
@@ -107,6 +111,17 @@ VIEWS: dict[str, str] = {
         SELECT CAST(created_at AS DATE) AS day, routed_to, count(*) AS leads,
                round(avg(score), 1) AS avg_score
         FROM fact_inbound_lead GROUP BY ALL ORDER BY day, routed_to""",
+    # human verdicts vs what each scorer showed: the only measure of real-world accuracy we have
+    "v_feedback_agreement": """
+        SELECT coalesce(scorer, 'unknown') AS scorer, count(*) AS verdicts,
+               count(*) FILTER (WHERE label = tier_at_time) AS agree,
+               round(100.0 * count(*) FILTER (WHERE label = tier_at_time) / count(*), 1) AS pct_agree,
+               count(*) FILTER (WHERE tier_at_time = 'hot' AND label <> 'hot') AS false_hot,
+               count(*) FILTER (WHERE tier_at_time <> 'hot' AND label = 'hot') AS missed_hot
+        FROM (
+            SELECT *, row_number() OVER (PARTITION BY account_id ORDER BY id DESC) AS rn
+            FROM fact_feedback WHERE tier_at_time IS NOT NULL) WHERE rn = 1
+        GROUP BY ALL ORDER BY verdicts DESC""",
     "v_snapshot_movers": """
         SELECT a.domain, f.first_jobs, f.last_jobs, f.last_jobs - f.first_jobs AS net_change,
                f.snapshots, f.first_at, f.last_at

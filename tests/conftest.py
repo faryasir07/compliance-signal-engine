@@ -37,6 +37,7 @@ def settings(tmp_path: Path) -> Settings:
         hubspot_token="",
         slack_webhook_url="",
         webhook_rate_limit=1000,
+        allowed_hosts="localhost,127.0.0.1,[::1],api,testserver",
     )
 
 

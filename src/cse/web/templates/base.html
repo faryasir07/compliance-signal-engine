@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="htmx-config" content='{"allowEval":false,"allowScriptTags":false,"includeIndicatorStyles":false,"selfRequestsOnly":true,"responseHandling":[{"code":"204","swap":false},{"code":"[23]..","swap":true},{"code":"[45]..","swap":true,"error":true},{"code":"...","swap":false}]}'>
+  <title>{% block title %}Compliance Signal Engine{% endblock %}</title>
+  <link rel="stylesheet" href="/ui/static/app.css">
+  <script src="/ui/static/htmx.min.js" defer></script>
+</head>
+<body hx-headers='{{ {"X-CSRF-Token": csrf_token} | tojson }}'>
+  <header class="top">
+    <a class="brand" href="/ui/">Compliance Signal Engine</a>
+    <nav>
+      <a href="/ui/" {% if page == "overview" %}aria-current="page"{% endif %}>Overview</a>
+      <a href="/ui/accounts" {% if page == "accounts" %}aria-current="page"{% endif %}>Accounts</a>
+      <a href="/ui/feedback" {% if page == "feedback" %}aria-current="page"{% endif %}>Feedback</a>
+      <a href="/ui/runs" {% if page == "runs" %}aria-current="page"{% endif %}>Runs</a>
+    </nav>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  <footer>Public job-board signals only. Contacts are inferred roles, never people. Gold labels from reviewers are human; scorers are not.</footer>
+</body>
+</html>

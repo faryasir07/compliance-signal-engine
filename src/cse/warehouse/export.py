@@ -26,6 +26,7 @@ from cse.models import (
     Account,
     AccountSnapshot,
     Contact,
+    Feedback,
     InboundLead,
     Job,
     Run,
@@ -53,6 +54,7 @@ SOURCES: dict[str, Any] = {
     "fact_run": Run,
     "fact_job": Job,
     "fact_inbound_lead": InboundLead,
+    "fact_feedback": Feedback,
 }
 
 
@@ -173,6 +175,10 @@ def _rows(session: Session) -> dict[str, Iterator[tuple[Any, ...]]]:
         "fact_job": (
             (j.id, j.kind, j.status, j.attempts, _ts(j.created_at), _ts(j.finished_at))
             for j in stream(Job)
+        ),
+        "fact_feedback": (  # never the note
+            (f.id, f.account_id, f.label, f.tier_at_time, f.scorer, f.source, _ts(f.created_at))
+            for f in stream(Feedback)
         ),
         "fact_inbound_lead": (
             (x.id, x.account_id, x.score, x.routed_to, _ts(x.created_at))  # never the payload

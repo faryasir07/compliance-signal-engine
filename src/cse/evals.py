@@ -10,11 +10,12 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session
 
-from cse.repositories import AccountRepo
+from cse.repositories import AccountRepo, FeedbackRepo
 from cse.scoring.base import ScoringInput
 from cse.services.score import build_scoring_input
 
 LABELS = ("cold", "warm", "hot")  # ordinal
+SPLITS = ("tuning", "held_out", "feedback")
 
 
 @dataclass(frozen=True)
@@ -38,10 +39,20 @@ def load_gold(path: str | Path) -> list[GoldRow]:
             )
             for r in csv.DictReader(f)
         ]
-    bad = [r for r in rows if r.label not in LABELS or r.split not in ("tuning", "held_out")]
+    bad = [r for r in rows if r.label not in LABELS or r.split not in SPLITS]
     if bad:
         raise ValueError(f"invalid gold rows: {[(r.domain, r.label, r.split) for r in bad][:3]}")
     return rows
+
+
+def feedback_rows(session: Session) -> list[GoldRow]:
+    """Latest reviewer verdict per account, as gold rows (the first human labels in the project)."""
+    by_id = {a.id: a for a in AccountRepo(session).all()}
+    return [
+        GoldRow(by_id[f.account_id].domain, "feedback", f.label, "human-feedback", f.note)
+        for f in sorted(FeedbackRepo(session).latest_by_account().values(), key=lambda f: f.id)
+        if f.account_id in by_id
+    ]
 
 
 def gold_inputs(session: Session, rows: Iterable[GoldRow]) -> dict[str, ScoringInput]:

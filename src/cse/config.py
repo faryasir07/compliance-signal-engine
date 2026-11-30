@@ -30,6 +30,12 @@ class Settings(BaseSettings):
     http_min_interval: float = Field(default=0.1, validation_alias="CSE_HTTP_MIN_INTERVAL")
     collect_concurrency: int = Field(default=8, validation_alias="CSE_COLLECT_CONCURRENCY")
 
+    ui_enabled: bool = Field(default=True, validation_alias="CSE_UI_ENABLED")
+    # Host allow-list (DNS-rebinding defence); "*" disables; `api` = compose service
+    allowed_hosts: str = Field(
+        default="localhost,127.0.0.1,[::1],api", validation_alias="CSE_ALLOWED_HOSTS"
+    )
+
     # Change detection: minimum seconds between two snapshots of the same account
     snapshot_min_interval: float = Field(
         default=3600.0, validation_alias="CSE_SNAPSHOT_MIN_INTERVAL"

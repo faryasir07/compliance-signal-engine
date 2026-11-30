@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}{{ acc.name }} - Compliance Signal Engine{% endblock %}
+{% block content %}
+<p><a href="/ui/accounts">&larr; Accounts</a></p>
+<h1>{{ acc.name }} {{ m.badge(score.tier if score else None) }}{% if score %} <span class="score">{{ score.score }}</span>{% endif %}</h1>
+<p class="muted">{{ acc.domain }} · {{ acc.country or "?" }} · {{ acc.industry or "?" }} · {{ acc.job_count }} open roles
+  {% if score %}· scored by {{ score.scorer }} on {{ score.created_at | dt }}{% endif %}</p>
+
+<div class="grid">
+  <section>
+    <h2>Why this tier</h2>
+    {% if reasons %}<ul>{% for r in reasons %}<li>{{ r }}</li>{% endfor %}</ul>{% else %}<p class="muted">Not scored yet.</p>{% endif %}
+    {% if score %}<p><strong>Next action:</strong> {{ score.next_action }}</p>{% endif %}
+
+    <h2>What changed</h2>
+    {% if why_now %}<ul>{% for f in why_now %}<li>{{ f }}</li>{% endfor %}</ul>
+    {% else %}<p class="muted">No change between the last two snapshots (or only one snapshot so far).</p>{% endif %}
+
+    <h2>Brief <span class="muted">(every claim cites stored evidence and was verified)</span></h2>
+    <p class="muted">{{ brief.verified }} of {{ brief.total }} drafted claims verified · writer {{ brief.brief.writer }}</p>
+    <ul>
+    {% for v in brief_claims %}<li>{{ v.claim.text }}{{ m.cites(v, cite_urls) }}</li>{% endfor %}
+    </ul>
+    {% if brief_talk %}<h3>Talk track</h3><ul>{% for v in brief_talk %}<li>{{ v.claim.text }}{{ m.cites(v, cite_urls) }}</li>{% endfor %}</ul>{% endif %}
+  </section>
+
+  <aside>
+    <section id="feedback">
+      {% include "_feedback.html" %}
+    </section>
+
+    <h2>Signals</h2>
+    <p>{{ m.chips(frameworks.keys()) }}</p>
+    {% if roles %}<p class="muted">Security/compliance roles:</p><ul>{% for r in roles %}<li>{{ r }}</li>{% endfor %}</ul>{% endif %}
+    {% if evidence %}<p class="muted">Evidence:</p>
+    <ul>{% for g in evidence %}
+      {% set u = (g.evidence_url or "") | safe_url %}
+      <li><strong>{{ g.framework }}</strong>: &ldquo;{{ (g.snippet or "")[:140] }}&rdquo;{% if u %} <a href="{{ u }}" rel="noopener noreferrer nofollow" target="_blank">source</a>{% endif %}</li>
+    {% endfor %}</ul>{% endif %}
+
+    <h2>Likely buying committee <span class="muted">(inferred roles, no people)</span></h2>
+    <ul>{% for c in committee %}<li>{{ c.role }} <span class="muted">({{ c.persona }})</span></li>{% else %}<li class="muted">none inferred</li>{% endfor %}</ul>
+  </aside>
+</div>
+{% endblock %}

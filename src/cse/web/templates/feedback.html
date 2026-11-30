@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Feedback - Compliance Signal Engine{% endblock %}
+{% block content %}
+<h1>Human feedback</h1>
+<p>Your verdicts are the only human labels in this project (the original gold set was written by a model). Latest verdict per account counts.</p>
+<section class="cards">
+  <div class="card"><span class="n">{{ summary.accounts }}</span><span class="l">accounts reviewed</span></div>
+  {% for t in tiers %}<div class="card {{ t }}"><span class="n">{{ summary.by_label[t] }}</span><span class="l">said {{ t }}</span></div>{% endfor %}
+  <div class="card"><span class="n">{% if summary.agreement is not none %}{{ (summary.agreement * 100) | round | int }}%{% else %}-{% endif %}</span><span class="l">agree with the shown tier ({{ summary.agree }}/{{ summary.judged }})</span></div>
+</section>
+<p class="muted">Export and evaluate: <code>cse feedback export</code> and <code>cse eval --feedback</code>.</p>
+<table>
+  <thead><tr><th>Account</th><th>Your verdict</th><th>Shown tier</th><th>Scorer</th><th>Note</th><th>When (UTC)</th></tr></thead>
+  <tbody>
+  {% for a, f in recent %}
+    <tr>
+      <td><a href="/ui/accounts/{{ a.domain | urlencode }}">{{ a.name }}</a></td>
+      <td>{{ m.badge(f.label) }}</td>
+      <td>{{ m.badge(f.tier_at_time) }}{% if f.tier_at_time and f.tier_at_time != f.label %} <span class="muted">disagree</span>{% endif %}</td>
+      <td class="muted">{{ f.scorer or "" }}</td>
+      <td>{{ f.note }}</td>
+      <td>{{ f.created_at | dt }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="6" class="muted">No verdicts yet. Open an account and use the verdict buttons.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

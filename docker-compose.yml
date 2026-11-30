@@ -23,7 +23,7 @@ services:
       HUBSPOT_TOKEN: ${HUBSPOT_TOKEN:-}
       SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-    ports: ["8000:8000"]
+    ports: ["127.0.0.1:8000:8000"]   # loopback only until API-key auth lands (hardening step)
     volumes: [./reports:/app/reports]
 
   # `docker compose up --scale worker=3` is safe: jobs are claimed with FOR UPDATE SKIP LOCKED.

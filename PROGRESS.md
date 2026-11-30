@@ -63,10 +63,14 @@ SLACK_WEBHOOK_URL when reached; keep `.vscode/` ignored. Repo stays PRIVATE unti
   (2% failing, 5% throttled boards). Fixed N+1s (score 4.0->1.1 s, 3,929->988 SQL; alert 1.0->0.15 s, 1,032->20 SQL; full re-run SQL 9,829->4,895), API pool 5+10 -> 20+20
   (104 -> 0 connections opened per 600 requests; ~+20% throughput in an interleaved A/B), lease scan throttled. Correctness at scale: 0 re-scores when nothing changed, exactly the changed 10% re-scored.
   Timings noisy (up to 2x between runs on this machine): docs quote query counts + medians. Queue ~100-145 jobs/s, not a bottleneck. 291 tests.
-- [ ] B8 dashboard | [ ] B9 hardening | [ ] B10 live integrations | [ ] B11 docs + v1.0.0
+- [x] B8 Jinja2 + HTMX dashboard (`web/`, `/ui`): overview, accounts (HTMX partials), account detail with verified brief + citations, runs/queue, feedback page; `feedback` table (migration 0004),
+  verdicts stored against the shown score; `cse feedback summary|export`, `cse eval --feedback`, warehouse `fact_feedback` + `v_feedback_agreement`. Vendored htmx 2.0.4 (sha256 pinned), strict CSP, signed CSRF,
+  Host allow-list, streaming body cap, rate limit. Review subagent: 8 findings, 7 fixed (DNS rebinding, signed tokens, body cap, NUL bytes, score binding, history restore, guard order) + 1 mitigated (names in notes).
+  Verified: real-data crawl (60 pages, 0 errors, 0 inline scripts), wheel contents, Docker image. 319 tests. NOTE: no authentication until B9; compose binds 127.0.0.1.
+- [ ] B9 hardening | [ ] B10 live integrations | [ ] B11 docs + v1.0.0
 
 ## Next step
-B8: Jinja2 + HTMX dashboard (accounts, hot list, brief view, runs) with feedback buttons that become new eval labels; keep it dependency-light and covered by tests.
+B9: API-key auth for API + UI + /metrics, pip-audit, bandit, pre-commit, CODEOWNERS, SECURITY.md, and re-check robots.txt on the FINAL host after redirects (user request).
 
 ## Known issues / notes for Milestone B
 - Fixed during A8: DORA regex matched DevOps 'DORA metrics' (now rejected by context); LLM top-N ranking drifted by mixing scorers (now ranks by rules score; regression test).

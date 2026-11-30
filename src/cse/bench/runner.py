@@ -322,6 +322,7 @@ def run_scale_test(
         anthropic_api_key="",
         hubspot_token="",
         slack_webhook_url="",
+        allowed_hosts="*",  # the in-process ASGI client uses an arbitrary Host
         webhook_rate_limit=10**6,
     )
     fake = FakeAts(

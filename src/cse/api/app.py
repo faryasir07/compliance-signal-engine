@@ -9,10 +9,12 @@ from collections.abc import Callable, Iterator
 from typing import Annotated
 
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request
+from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 from sqlalchemy import text
 from sqlalchemy.orm import Session, sessionmaker
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.responses import Response
 
 from cse import __version__, metrics
@@ -34,6 +36,9 @@ from cse.repositories import (
 from cse.services.brief import AccountNotFound, generate_brief
 from cse.services.leads import InboundLeadIn, process_lead
 from cse.services.pipeline import Deps, create_run, execute_run
+from cse.web import router as web_router
+from cse.web.routes import WEB_DIR
+from cse.web.security import UiHeadersMiddleware
 
 log = get_logger("api")
 
@@ -101,6 +106,12 @@ def create_app(
     )
     app.add_middleware(RequestIdMiddleware)
     install_handlers(app)
+    hosts = [h.strip() for h in settings.allowed_hosts.split(",") if h.strip()]
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=hosts or ["localhost"])
+    if settings.ui_enabled:
+        app.add_middleware(UiHeadersMiddleware)
+        app.include_router(web_router)
+        app.mount("/ui/static", StaticFiles(directory=str(WEB_DIR / "static")), name="ui-static")
     app.state.settings, app.state.session_factory = settings, factory
     metrics.register_db_state(factory)
 

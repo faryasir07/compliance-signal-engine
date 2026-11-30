@@ -67,6 +67,10 @@ NAMED: dict[str, tuple[str, str]] = {
         "Accounts whose open roles changed between first and last snapshot",
         "SELECT * FROM v_snapshot_movers WHERE net_change <> 0 ORDER BY abs(net_change) DESC",
     ),
+    "feedback_agreement": (
+        "Human verdicts vs the tier each scorer showed (agreement, false hot, missed hot)",
+        "SELECT * FROM v_feedback_agreement",
+    ),
     "signals_by_type": (
         "Signal counts by type",
         "SELECT type, count(*) AS signals, count(DISTINCT account_id) AS accounts "

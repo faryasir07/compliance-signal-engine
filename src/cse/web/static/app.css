@@ -1,0 +1,48 @@
+:root {
+  --bg: #f7f8fa; --fg: #1b2330; --muted: #667085; --card: #fff; --line: #e3e6ec; --accent: #2c5cff;
+  --hot: #c2410c; --warm: #a16207; --cold: #475569; --hot-bg: #ffedd5; --warm-bg: #fef9c3; --cold-bg: #e2e8f0;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #11151c; --fg: #e6e9ef; --muted: #98a2b3; --card: #1a2029; --line: #2a3340; --accent: #7aa2ff;
+    --hot: #fdba74; --warm: #fde047; --cold: #cbd5e1; --hot-bg: #431407; --warm-bg: #422006; --cold-bg: #1e293b;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+a { color: var(--accent); }
+.top { display: flex; gap: 2rem; align-items: center; padding: .75rem 1.5rem; background: var(--card); border-bottom: 1px solid var(--line); }
+.brand { font-weight: 700; color: var(--fg); text-decoration: none; }
+.top nav a { margin-right: 1rem; text-decoration: none; color: var(--muted); }
+.top nav a[aria-current="page"] { color: var(--fg); font-weight: 600; border-bottom: 2px solid var(--accent); }
+main { max-width: 1180px; margin: 0 auto; padding: 1.25rem 1.5rem 3rem; }
+footer { max-width: 1180px; margin: 0 auto; padding: 1rem 1.5rem; color: var(--muted); font-size: 13px; }
+h1 { font-size: 1.5rem; margin: .5rem 0 1rem; } h2 { font-size: 1.1rem; margin: 1.5rem 0 .5rem; } h3 { font-size: 1rem; }
+.muted { color: var(--muted); } .score { color: var(--muted); font-weight: 400; }
+table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+th, td { text-align: left; padding: .55rem .75rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+.cards { display: flex; flex-wrap: wrap; gap: .75rem; margin-bottom: 1rem; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: .75rem 1rem; min-width: 130px; text-decoration: none; color: var(--fg); display: flex; flex-direction: column; }
+.card .n { font-size: 1.6rem; font-weight: 700; } .card .l { color: var(--muted); font-size: 13px; }
+.card.hot .n { color: var(--hot); } .card.warm .n { color: var(--warm); } .card.cold .n { color: var(--cold); } .card.warn { border-color: var(--hot); }
+.badge { display: inline-block; padding: 0 .5rem; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.badge.hot { background: var(--hot-bg); color: var(--hot); } .badge.warm { background: var(--warm-bg); color: var(--warm); }
+.badge.cold, .badge.none { background: var(--cold-bg); color: var(--cold); }
+.chip { display: inline-block; margin: 0 .25rem .25rem 0; padding: 0 .5rem; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; }
+.filters { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem; align-items: end; }
+.filters label { display: flex; flex-direction: column; font-size: 12px; color: var(--muted); gap: .2rem; }
+input, select { font: inherit; padding: .35rem .5rem; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--fg); }
+.grid { display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; } @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+.feedback { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: .5rem 1rem 1rem; }
+.feedback .note { display: flex; flex-direction: column; gap: .2rem; font-size: 13px; color: var(--muted); }
+.feedback input { width: 100%; }
+.buttons { display: flex; gap: .5rem; margin-top: .75rem; flex-wrap: wrap; }
+button { font: inherit; padding: .45rem .8rem; border-radius: 6px; border: 1px solid var(--line); background: var(--card); color: var(--fg); cursor: pointer; }
+button.hot { border-color: var(--hot); color: var(--hot); } button.warm { border-color: var(--warm); color: var(--warm); } button.cold { border-color: var(--cold); color: var(--cold); }
+button:hover, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.msg { padding: .4rem .6rem; border-radius: 6px; background: var(--hot-bg); color: var(--hot); } .msg.ok { background: var(--cold-bg); color: var(--fg); }
+.pager { margin-top: 1rem; display: flex; gap: 1.5rem; }
+.cite { font-size: 12px; text-decoration: none; }
+code { background: var(--cold-bg); padding: 0 .3rem; border-radius: 4px; }

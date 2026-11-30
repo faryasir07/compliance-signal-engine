@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime
 from typing import Any
@@ -17,12 +18,14 @@ from cse.models import (
     AccountSnapshot,
     Contact,
     CrmSync,
+    Feedback,
     InboundLead,
     Run,
     Score,
     Signal,
     utcnow,
 )
+from cse.privacy import redact
 from cse.scoring.base import ScoreResult
 
 
@@ -408,3 +411,64 @@ class SnapshotRepo:
         if len(rows) < 2:
             return None
         return compute_delta(self.to_state(rows[1]), self.to_state(rows[0]))
+
+
+_CONTROL = re.compile(r"[\x00-\x1f\x7f]")  # NUL breaks Postgres text; newlines are collapsed
+FEEDBACK_LABELS = ("hot", "warm", "cold")
+NOTE_MAX = 240
+
+
+class FeedbackRepo:
+    def __init__(self, s: Session) -> None:
+        self.s = s
+
+    def add(
+        self,
+        account_id: int,
+        label: str,
+        note: str = "",
+        score: Score | None = None,
+        source: str = "ui",
+    ) -> Feedback:
+        if label not in FEEDBACK_LABELS:
+            raise ValueError(f"label must be one of {FEEDBACK_LABELS}")
+        row = Feedback(
+            account_id=account_id,
+            label=label,
+            note=redact(" ".join(_CONTROL.sub(" ", note).split()))[:NOTE_MAX],  # one line, redacted
+            score_id=score.id if score else None,
+            tier_at_time=score.tier if score else None,
+            scorer=score.scorer if score else None,
+            source=source,
+        )
+        self.s.add(row)
+        self.s.flush()
+        return row
+
+    def latest_by_account(self) -> dict[int, Feedback]:
+        newest = select(func.max(Feedback.id)).group_by(Feedback.account_id)
+        return {
+            f.account_id: f for f in self.s.scalars(select(Feedback).where(Feedback.id.in_(newest)))
+        }
+
+    def for_account(self, account_id: int, limit: int = 5) -> Sequence[Feedback]:
+        return self.s.scalars(
+            select(Feedback)
+            .where(Feedback.account_id == account_id)
+            .order_by(Feedback.id.desc())
+            .limit(limit)
+        ).all()
+
+    def summary(self) -> dict[str, Any]:
+        """Latest verdict per account compared with the tier the reviewer was shown."""
+        latest = list(self.latest_by_account().values())
+        judged = [f for f in latest if f.tier_at_time]
+        by_label = {k: sum(f.label == k for f in latest) for k in FEEDBACK_LABELS}
+        agree = sum(f.label == f.tier_at_time for f in judged)
+        return {
+            "accounts": len(latest),
+            "by_label": by_label,
+            "agreement": round(agree / len(judged), 3) if judged else None,
+            "agree": agree,
+            "judged": len(judged),
+        }

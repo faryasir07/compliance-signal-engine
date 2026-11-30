@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Accounts - Compliance Signal Engine{% endblock %}
+{% block content %}
+<h1>Accounts</h1>
+<form class="filters" hx-get="/ui/accounts" hx-target="#results" hx-push-url="true" hx-trigger="change, input delay:300ms from:#q">
+  <label>Tier
+    <select name="tier">
+      <option value="">any</option>
+      {% for t in tiers %}<option value="{{ t }}" {% if filters.tier == t %}selected{% endif %}>{{ t }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Country <input name="country" maxlength="2" size="3" value="{{ filters.country }}" placeholder="DE"></label>
+  <label>Industry <input name="industry" maxlength="40" value="{{ filters.industry }}" placeholder="Fintech"></label>
+  <label>Search <input id="q" name="q" maxlength="60" value="{{ filters.q }}" placeholder="name or domain" type="search"></label>
+</form>
+<div id="results">{% include "_table.html" %}</div>
+{% endblock %}

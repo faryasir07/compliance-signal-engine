@@ -1,0 +1,23 @@
+{% import "macros.html" as m %}
+<p class="muted">{{ total }} account{{ "" if total == 1 else "s" }}</p>
+<table>
+  <thead><tr><th>Account</th><th>Country</th><th>Industry</th><th>Tier</th><th>Score</th><th>Scorer</th><th>Reviewed</th></tr></thead>
+  <tbody>
+  {% for a, sc in rows %}
+    <tr>
+      <td><a href="/ui/accounts/{{ a.domain | urlencode }}">{{ a.name }}</a><br><span class="muted">{{ a.domain }}</span></td>
+      <td>{{ a.country or "" }}</td><td>{{ a.industry or "" }}</td>
+      <td>{{ m.badge(sc.tier if sc else None) }}</td>
+      <td>{{ sc.score if sc else "" }}</td>
+      <td class="muted">{{ sc.scorer if sc else "" }}</td>
+      <td>{% if a.id in reviewed %}{{ reviewed[a.id].label }}{% endif %}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="7" class="muted">No accounts match.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+<nav class="pager" aria-label="Pagination">
+  {% if prev_qs %}<a href="/ui/accounts?{{ prev_qs }}" hx-get="/ui/accounts?{{ prev_qs }}" hx-target="#results" hx-push-url="true">&larr; Previous</a>{% endif %}
+  {% if next_qs %}<a href="/ui/accounts?{{ next_qs }}" hx-get="/ui/accounts?{{ next_qs }}" hx-target="#results" hx-push-url="true">Next &rarr;</a>{% endif %}
+</nav>

@@ -203,6 +203,30 @@ cse queue; cse dlq                # depth, schedules, dead letters (also GET /qu
 docker compose up --scale worker=3
 ```
 
+## Dashboard and human feedback (`/ui`)
+
+`cse serve` also serves a small server-rendered dashboard at <http://127.0.0.1:8000/ui/>: overview (tier counts, hot list with *what changed*), a filterable
+account table (HTMX partial swaps), an account page (why this tier, change facts, evidence, the **verified brief with clickable citations**, inferred committee
+roles), runs and queue, and a feedback page. No JavaScript of ours, no CDN: HTMX 2.0.4 is vendored (0BSD) and its SHA-256 is pinned by a test.
+
+**Feedback buttons turn reviewer judgement into labels.** On an account page a reviewer answers one question (*should a rep contact this company this week?*) with
+Hot / Warm / Cold and an optional company-level note. The verdict is stored with the exact score the reviewer was shown, and the latest verdict per account is its human label:
+
+```powershell
+cse feedback summary                 # how many accounts, how often reviewers agree with the shown tier
+cse eval --feedback                  # rules / Claude vs HUMAN verdicts (the only real-world accuracy measure here)
+cse feedback export --out evalseedback.csv   # gold-compatible CSV (split = feedback) to merge into evals/gold.csv
+cse warehouse query feedback_agreement          # false-hot / missed-hot per scorer
+```
+
+This closes the loop the evaluation report asked for: the original gold set was written by a model; these labels are human.
+
+Security posture (there is **no login yet**; API-key auth is the hardening step): loopback-only by default (compose binds `127.0.0.1`), a `Host` allow-list against DNS
+rebinding (`CSE_ALLOWED_HOSTS`), CSRF on the only write (HMAC-signed token in an `HttpOnly; SameSite=Strict` cookie, constant-time header compare, same-origin check, checked *before*
+any account lookup), a 4 KB streaming body cap, rate limiting, a strict CSP (`default-src 'none'; script-src 'self'; style-src 'self'`, no inline script or style anywhere),
+`X-Frame-Options: DENY`, `nosniff`, `no-store`, autoescaped templates and only `http(s)` evidence links. Notes are one line, 240 characters, redacted for emails, obfuscated emails and phone
+numbers; **names cannot be detected**, so the UI asks for company-level reasons only. A security review of this surface found 8 issues; 7 were fixed and the last (names in notes) is mitigated and documented.
+
 ## Scale test (10x)
 
 `cse bench --database-url postgresql+psycopg://.../cse_bench --accounts 1000` pushes 1,000 synthetic companies through collect, score, sync,

@@ -157,6 +157,7 @@ def test_refresh_copies_every_table_and_records_meta(loaded, tmp_path):
         "fact_run": 2,
         "fact_job": 1,
         "fact_inbound_lead": 1,
+        "fact_feedback": 0,
     }
     meta = dict(q(path, "SELECT key, value FROM meta"))
     assert json.loads(meta["row_counts"]) == out["rows"] and meta["schema_version"] == "1"

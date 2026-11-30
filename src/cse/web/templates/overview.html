@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% import "macros.html" as m %}
+{% block title %}Overview - Compliance Signal Engine{% endblock %}
+{% block content %}
+<h1>Overview</h1>
+<section class="cards" aria-label="Summary">
+  {% for t in tiers %}
+  <a class="card {{ t }}" href="/ui/accounts?tier={{ t }}"><span class="n">{{ counts[t] }}</span><span class="l">{{ t }}</span></a>
+  {% endfor %}
+  <div class="card"><span class="n">{{ total }}</span><span class="l">accounts scored</span></div>
+  <a class="card" href="/ui/feedback"><span class="n">{{ feedback.accounts }}</span><span class="l">human verdicts{% if feedback.agreement is not none %} · {{ (feedback.agreement * 100) | round | int }}% agree{% endif %}</span></a>
+  <a class="card {% if queue.dead %}warn{% endif %}" href="/ui/runs"><span class="n">{{ queue.queued }}</span><span class="l">queued{% if queue.dead %} · {{ queue.dead }} dead{% endif %}</span></a>
+</section>
+
+<h2>Hot accounts</h2>
+{% if hot %}
+<table>
+  <thead><tr><th>Account</th><th>Score</th><th>Frameworks</th><th>What changed</th><th>Reviewed</th></tr></thead>
+  <tbody>
+  {% for h in hot %}
+    <tr>
+      <td><a href="/ui/accounts/{{ h.account.domain | urlencode }}">{{ h.account.name }}</a><br><span class="muted">{{ h.account.domain }} · {{ h.account.country or "?" }} · {{ h.account.industry or "?" }}</span></td>
+      <td>{{ m.badge(h.score.tier) }} <strong>{{ h.score.score }}</strong></td>
+      <td>{{ m.chips(h.score.frameworks or []) }}</td>
+      <td>{% for f in h.why_now %}<div>{{ f }}</div>{% else %}<span class="muted">no change data yet</span>{% endfor %}</td>
+      <td>{% if h.account.id in reviewed %}yes{% else %}<span class="muted">not yet</span>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="muted">No hot accounts.</p>{% endif %}
+
+<h2>Latest runs</h2>
+{% include "_runs_table.html" %}
+{% endblock %}

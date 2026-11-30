@@ -122,6 +122,13 @@ JOB_DURATION = Histogram(
     registry=REGISTRY,
 )
 
+FEEDBACK = Counter(
+    "cse_feedback_total",
+    "Reviewer verdicts recorded in the dashboard",
+    ["label"],
+    registry=REGISTRY,
+)
+
 # --- briefs -------------------------------------------------------------------------------------
 BRIEF_CLAIMS = Counter(
     "cse_brief_claims_total",

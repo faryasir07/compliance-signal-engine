@@ -1,0 +1,22 @@
+<div class="feedback" id="fb-{{ acc.id }}">
+  <h2>Your verdict</h2>
+  <p class="muted">Should a rep contact this company this week? Your answer becomes a human label for evaluating the scorers.</p>
+  {% if score %}<p>Shown tier: {{ score.tier }} (score {{ score.score }}, {{ score.scorer }}).</p>{% endif %}
+  {% if message %}<p class="msg" role="alert">{{ message }}</p>{% endif %}
+  {% if saved %}<p class="msg ok" role="status">Saved. Thank you.</p>{% endif %}
+  <form hx-post="/ui/accounts/{{ acc.domain | urlencode }}/feedback" hx-target="#fb-{{ acc.id }}" hx-swap="outerHTML">
+    {% if score %}<input type="hidden" name="score_id" value="{{ score.id }}">{% endif %}
+    <label class="note">Why? (optional)
+      <input name="note" maxlength="{{ note_max }}" placeholder="company-level reason only, no names or contact details" autocomplete="off">
+    </label>
+    <div class="buttons">
+      <button type="button" class="hot" hx-post="/ui/accounts/{{ acc.domain | urlencode }}/feedback" hx-vals='{"label": "hot"}' hx-include="closest form" hx-target="#fb-{{ acc.id }}" hx-swap="outerHTML">Hot: call this week</button>
+      <button type="button" class="warm" hx-post="/ui/accounts/{{ acc.domain | urlencode }}/feedback" hx-vals='{"label": "warm"}' hx-include="closest form" hx-target="#fb-{{ acc.id }}" hx-swap="outerHTML">Warm: nurture</button>
+      <button type="button" class="cold" hx-post="/ui/accounts/{{ acc.domain | urlencode }}/feedback" hx-vals='{"label": "cold"}' hx-include="closest form" hx-target="#fb-{{ acc.id }}" hx-swap="outerHTML">Cold: not now</button>
+    </div>
+  </form>
+  {% if history %}
+  <p class="muted">Previous verdicts:</p>
+  <ul>{% for f in history %}<li>{{ f.label }}{% if f.tier_at_time %} <span class="muted">(shown {{ f.tier_at_time }})</span>{% endif %}{% if f.note %}: {{ f.note }}{% endif %}</li>{% endfor %}</ul>
+  {% endif %}
+</div>
