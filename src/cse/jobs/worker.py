@@ -29,12 +29,15 @@ class Worker:
         worker_id: str | None = None,
         lease_seconds: float = 900.0,
         poll_interval: float = 2.0,
+        reap_interval: float = 30.0,
     ) -> None:
         self.factory = factory
         self.handlers = handlers
         self.worker_id = worker_id or f"{socket.gethostname()}-{os.getpid()}"
         self.lease = lease_seconds
         self.poll = poll_interval
+        self.reap_interval = reap_interval
+        self._last_reap = float("-inf")  # first iteration always checks for dead workers
 
     def _heartbeat(self, job_id: int, stop: threading.Event) -> None:
         while not stop.wait(self.lease / 3):
@@ -49,7 +52,11 @@ class Worker:
         """Process at most one job. Returns True if a job was claimed."""
         with session_scope(self.factory) as s:
             q = JobQueue(s)
-            reaped = q.reap_expired()
+            reaped = 0
+            if time.monotonic() - self._last_reap >= self.reap_interval:
+                # scanning for expired leases on every job costs a query per job; periodic is enough
+                reaped = q.reap_expired()
+                self._last_reap = time.monotonic()
             job = q.claim(self.worker_id, self.lease)
             claimed = None if job is None else (job.id, job.kind, dict(job.payload), job.attempts)
         if reaped:

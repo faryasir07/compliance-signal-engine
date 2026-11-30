@@ -1,0 +1,260 @@
+{
+ "accounts": 1000,
+ "settings": {
+  "latency_ms": 20.0,
+  "collect_concurrency": 8,
+  "error_rate": 0.02,
+  "throttle_rate": 0.05,
+  "changed_fraction": 0.1,
+  "database": "postgresql"
+ },
+ "stages": [
+  {
+   "name": "seed",
+   "seconds": 1.455,
+   "queries": 2000,
+   "per_s": 687.3,
+   "items": 1000
+  },
+  {
+   "name": "collect (first)",
+   "seconds": 23.461,
+   "queries": 7758,
+   "per_s": 42.6,
+   "items": 1000,
+   "counts": {
+    "collected": 982,
+    "failed": 18,
+    "new_signals": 8934,
+    "jobs": 36443,
+    "snapshots": 982,
+    "stale_signals_removed": 0,
+    "http_requests": 4756,
+    "http_retries": 75,
+    "http_throttled_429": 39,
+    "http_failures": 18
+   },
+   "errors": 18
+  },
+  {
+   "name": "score (rules, all)",
+   "seconds": 1.143,
+   "queries": 988,
+   "per_s": 874.9,
+   "items": 1000,
+   "counts": {
+    "scored": 982,
+    "skipped_unchanged": 0,
+    "llm_scored": 0,
+    "llm_fallback": 0
+   }
+  },
+  {
+   "name": "sync (LocalCRM)",
+   "seconds": 1.264,
+   "queries": 1967,
+   "per_s": 791.1,
+   "items": 1000,
+   "counts": {
+    "target": 982,
+    "synced": 982,
+    "failed": 0,
+    "skipped_unchanged": 0,
+    "created": 982,
+    "updated": 0
+   }
+  },
+  {
+   "name": "alert report",
+   "seconds": 0.151,
+   "queries": 20,
+   "per_s": 6622.5,
+   "items": 1000,
+   "hot_items": 15
+  },
+  {
+   "name": "full run, nothing changed",
+   "seconds": 13.515,
+   "queries": 4895,
+   "per_s": 74.0,
+   "items": 1000,
+   "status": "partial"
+  },
+  {
+   "name": "full run, 10% boards changed",
+   "seconds": 19.665,
+   "queries": 5231,
+   "per_s": 50.9,
+   "items": 1000,
+   "status": "partial",
+   "rescored": 98
+  },
+  {
+   "name": "warehouse refresh",
+   "seconds": 2.041,
+   "queries": 16,
+   "per_s": 8357.2,
+   "rows": 17057,
+   "duckdb_seconds": 1.987,
+   "items": 17057
+  }
+ ],
+ "fake_ats_hits": {
+  "board": 3147,
+  "enrich": 11043,
+  "429": 39,
+  "500": 162
+ },
+ "queue": {
+  "jobs": 3000,
+  "workers": 4,
+  "enqueue_per_s": 284.6,
+  "drain_per_s": 98.4,
+  "drain_s": 30.5,
+  "succeeded": 3000,
+  "processed_more_than_once": 0
+ },
+ "api": {
+  "requests": 800,
+  "concurrency": 20,
+  "wall_s": 6.27,
+  "rps": 127.6,
+  "errors": {},
+  "endpoints": {
+   "/health": {
+    "n": 50,
+    "p50_ms": 96.0,
+    "p95_ms": 150.4,
+    "p99_ms": 180.5
+   },
+   "/accounts?limit=50": {
+    "n": 200,
+    "p50_ms": 154.1,
+    "p95_ms": 222.1,
+    "p99_ms": 248.9
+   },
+   "/accounts?tier=hot&limit=50": {
+    "n": 100,
+    "p50_ms": 147.8,
+    "p95_ms": 215.5,
+    "p99_ms": 232.6
+   },
+   "/accounts/{d}": {
+    "n": 200,
+    "p50_ms": 143.3,
+    "p95_ms": 212.6,
+    "p99_ms": 224.4
+   },
+   "/accounts/{d}/changes": {
+    "n": 100,
+    "p50_ms": 138.9,
+    "p95_ms": 201.0,
+    "p99_ms": 266.4
+   },
+   "/accounts/{d}/brief": {
+    "n": 50,
+    "p50_ms": 166.3,
+    "p95_ms": 231.9,
+    "p99_ms": 265.7
+   },
+   "/queue": {
+    "n": 50,
+    "p50_ms": 136.2,
+    "p95_ms": 190.1,
+    "p99_ms": 238.5
+   },
+   "/metrics": {
+    "n": 50,
+    "p50_ms": 39.7,
+    "p95_ms": 88.2,
+    "p99_ms": 164.5
+   }
+  },
+  "runs_rps": [
+   116.1,
+   127.6,
+   129.2
+  ]
+ },
+ "db": {
+  "tables": {
+   "signals": {
+    "mb": 4.85,
+    "rows": 9060
+   },
+   "jobs": {
+    "mb": 0.94,
+    "rows": 3000
+   },
+   "contacts": {
+    "mb": 0.93,
+    "rows": 4933
+   },
+   "accounts": {
+    "mb": 0.91,
+    "rows": 1000
+   },
+   "scores": {
+    "mb": 0.56,
+    "rows": 1080
+   },
+   "crm_sync": {
+    "mb": 0.24,
+    "rows": 982
+   },
+   "account_snapshots": {
+    "mb": 0.21,
+    "rows": 982
+   },
+   "runs": {
+    "mb": 0.05,
+    "rows": 2
+   },
+   "inbound_leads": {
+    "mb": 0.02,
+    "rows": 0
+   },
+   "alembic_version": {
+    "mb": 0.02,
+    "rows": 1
+   },
+   "schedules": {
+    "mb": 0.02,
+    "rows": 0
+   }
+  },
+  "queries": {
+   "latest_scores": {
+    "exec_ms": 3.24,
+    "node": "Seq Scan"
+   },
+   "accounts_page": {
+    "exec_ms": 7.25,
+    "node": "Limit"
+   },
+   "signals_for_account": {
+    "exec_ms": 0.18,
+    "node": "Sort"
+   },
+   "snapshots_latest_two": {
+    "exec_ms": 0.1,
+    "node": "Limit"
+   },
+   "claim_next_job": {
+    "exec_ms": 0.12,
+    "node": "Limit"
+   }
+  }
+ },
+ "peak_rss_mb": 176.2,
+ "environment": {
+  "python": "3.12.5",
+  "os": "Windows-11-10.0.26300-SP0",
+  "cpus": 16,
+  "pool": [
+   20,
+   20
+  ]
+ },
+ "median_stage_s": 1.748
+}

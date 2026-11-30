@@ -203,6 +203,24 @@ cse queue; cse dlq                # depth, schedules, dead letters (also GET /qu
 docker compose up --scale worker=3
 ```
 
+## Scale test (10x)
+
+`cse bench --database-url postgresql+psycopg://.../cse_bench --accounts 1000` pushes 1,000 synthetic companies through collect, score, sync,
+alert, the queue, the warehouse and the API against an in-process fake ATS (real client, adapters, DB and services; no network; the
+database name must start with `cse_bench`). Full write-up with the raw reports: [`docs/SCALING.md`](docs/SCALING.md).
+
+| 1,000 accounts | Before | After |
+|---|---|---|
+| Score (rules) | 4.0 s, 3,929 SQL statements | 1.1 s, 988 |
+| Alert report | 1.0 s, 1,032 SQL | 0.15 s, 20 |
+| Re-run with nothing changed | 9,829 SQL | 4,895 |
+| API connection churn at concurrency 20 | 104 new connections / 600 requests | 0 |
+
+Found by measuring, not guessing: N+1 queries in scoring, sync and the alert report (now bulk-loaded) and an API connection pool smaller than
+FastAPI's thread pool (now 20 + 20). Correctness held at scale: injected 2% board failures stayed isolated (`partial` run), a no-change re-run re-scored
+0 accounts, and changing 10% of the boards re-scored exactly those. **Timings on this machine vary up to 2x between runs**, so the report quotes deterministic
+query counts, an interleaved A/B for the pool change (about +20% throughput) and medians; the write-up also lists what was *not* a bottleneck and what breaks first.
+
 ## Analytics warehouse (DuckDB)
 
 Postgres stays the system of record; analysis happens in a separate DuckDB file so heavy questions never touch the operational DB.

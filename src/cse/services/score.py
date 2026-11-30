@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import hashlib
 from collections import Counter
+from collections.abc import Sequence
+from typing import Any
 
 from sqlalchemy.orm import Session
 
 from cse.changes import Delta
 from cse.extraction import is_grc_role
 from cse.logging import get_logger
-from cse.models import Account
+from cse.models import Account, Signal
 from cse.repositories import AccountRepo, ScoreRepo, SignalRepo, SnapshotRepo
 from cse.scoring import RulesScorer, ScorerChain, ScorerError, ScoringInput
 from cse.scoring.base import ChangeFacts
@@ -32,8 +34,20 @@ def change_facts(delta: Delta | None) -> ChangeFacts:
     )
 
 
-def build_scoring_input(session: Session, acc: Account) -> ScoringInput:
-    signals = SignalRepo(session).for_account(acc.id)
+_UNSET: Any = object()
+
+
+def build_scoring_input(
+    session: Session,
+    acc: Account,
+    signals: Sequence[Signal] | None = None,
+    delta: Any = _UNSET,
+) -> ScoringInput:
+    """`signals` / `delta` may be preloaded in bulk by the caller to avoid per-account queries."""
+    if signals is None:
+        signals = SignalRepo(session).for_account(acc.id)
+    if delta is _UNSET:
+        delta = SnapshotRepo(session).delta(acc.id)
     fw = Counter(s.framework for s in signals if s.type == "framework_mention" and s.framework)
     titles = sorted({s.snippet or "" for s in signals if s.type == "security_hiring"})
     sec_urls = {s.evidence_url for s in signals if s.type == "security_hiring"}
@@ -58,7 +72,7 @@ def build_scoring_input(session: Session, acc: Account) -> ScoringInput:
         grc_roles=[x for x in titles if is_grc_role(x)][:10],
         security_role_count=sum(1 for s in signals if s.type == "security_hiring"),
         enterprise_mentions=sum(1 for s in signals if s.type == "enterprise_language"),
-        change=change_facts(SnapshotRepo(session).delta(acc.id)),
+        change=change_facts(delta),
     )
 
 
@@ -74,14 +88,18 @@ def score_accounts(
     rules_ver = rules.version
     counts = {"scored": 0, "skipped_unchanged": 0, "llm_scored": 0, "llm_fallback": 0}
     inputs: dict[int, ScoringInput] = {}
-    for acc in accounts.all():
-        if acc.last_collected_at is None:
-            continue
-        inp = build_scoring_input(session, acc)
+    collected = [a for a in accounts.all() if a.last_collected_at is not None]
+    ids = [a.id for a in collected]
+    # bulk loads: a handful of queries in total instead of several per account
+    all_signals = SignalRepo(session).for_accounts(ids)
+    all_deltas = SnapshotRepo(session).deltas(ids)
+    latest_rows = accounts.latest_scores()
+    for acc in collected:
+        inp = build_scoring_input(session, acc, all_signals[acc.id], all_deltas[acc.id])
         inputs[acc.id] = inp
         h = inp.input_hash()
         rules_hash = hashlib.sha256(f"{h}:{rules_ver}".encode()).hexdigest()  # 64 chars
-        last = scores.latest(acc.id)
+        last = latest_rows.get(acc.id)
         # A rules row is valid only for the same inputs AND the same weights (rules_version), so
         # retuning refreshes them; a valid LLM row only depends on the inputs and is never shadowed.
         if last and not force:

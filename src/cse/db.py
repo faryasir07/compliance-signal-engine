@@ -12,10 +12,17 @@ from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import Session, sessionmaker
 
 
-def make_engine(url: str) -> Engine:
+def make_engine(url: str, pool_size: int = 20, max_overflow: int = 20) -> Engine:
+    """Engine with a pool sized for FastAPI's thread pool (sync endpoints run in ~40 threads).
+
+    With SQLAlchemy's default pool (5 + 10 overflow), concurrent requests beyond 15 open and discard
+    a fresh connection each time; the scale test measured that as the API's main bottleneck.
+    """
     kwargs: dict[str, object] = {"pool_pre_ping": True}
     if url.startswith("sqlite"):
         kwargs["connect_args"] = {"check_same_thread": False}
+    else:
+        kwargs.update(pool_size=pool_size, max_overflow=max_overflow, pool_recycle=1800)
     engine = create_engine(url, **kwargs)
     if url.startswith("sqlite"):
 

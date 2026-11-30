@@ -127,6 +127,7 @@ def test_scorer_chain_metrics_cover_every_outcome():
         Delta("cse_scorer_calls_total", scorer="llm_d", outcome="ok") as ok,
         Delta("cse_llm_reasons_total", result="supported") as sup,
         Delta("cse_llm_reasons_total", result="unsupported") as uns,
+        Delta("cse_scorer_duration_seconds_count", scorer="rules") as rules_calls,
     ):
         for fake in (
             FakeLLM("llm_a", ScorerError("down")),
@@ -139,7 +140,7 @@ def test_scorer_chain_metrics_cover_every_outcome():
     # fact-check results: llm_d kept 1 and dropped 1; llm_b dropped its only reason (-> fallback);
     # llm_c was stopped by the trend guard before any fact-check, so it adds nothing here
     assert sup.value == 1 and uns.value == 2
-    assert val("cse_scorer_duration_seconds_count", scorer="rules") >= 4
+    assert rules_calls.value == 3  # llm_a, llm_b and llm_c fell back to rules; llm_d did not
 
 
 def test_pipeline_run_metrics_fold_counts():

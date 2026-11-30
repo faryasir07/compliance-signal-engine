@@ -378,6 +378,32 @@ def _emit(cols: list[str], rows: list[tuple[object, ...]], fmt: str) -> None:
         typer.echo(_table(cols, rows))
 
 
+@app.command("bench")
+def bench_cmd(
+    database_url: Annotated[
+        str, typer.Option(help="Dedicated bench DB (Postgres name must start with cse_bench)")
+    ],
+    accounts: Annotated[int, typer.Option(min=10, max=20000)] = 1000,
+    latency_ms: Annotated[float, typer.Option(help="Simulated per-request ATS latency")] = 20.0,
+    out: Annotated[Path | None, typer.Option(help="Write the Markdown report here")] = None,
+    json_out: Annotated[Path | None, typer.Option("--json", help="Write the raw JSON here")] = None,
+) -> None:
+    """Synthetic scale test against an in-process fake ATS (no network, never touches your data)."""
+    from cse.bench import render, run_scale_test
+
+    configure_logging("WARNING")
+    report = run_scale_test(database_url, accounts, latency_ms=latency_ms)
+    md = render(report)
+    if out:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(md, encoding="utf-8", newline="\n")
+    if json_out:
+        json_out.write_text(
+            json.dumps(report, indent=1, default=str), encoding="utf-8", newline="\n"
+        )
+    typer.echo(md)
+
+
 @app.command("queue")
 def queue_cmd() -> None:
     """Queue depth, DLQ size and schedules."""

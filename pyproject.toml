@@ -49,3 +49,4 @@ warn_unused_ignores = true
 "scripts/*" = ["E501"]
 "src/cse/brief/*" = ["E501"]  # long human-readable claim templates
 "src/cse/warehouse/*" = ["E501"]  # SQL text
+"src/cse/bench/*" = ["E501"]  # report templates and synthetic text

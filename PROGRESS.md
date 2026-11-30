@@ -59,10 +59,14 @@ SLACK_WEBHOOK_URL when reached; keep `.vscode/` ignored. Repo stays PRIVATE unti
   atomic private-temp swap validated vs source counts, no PII/free text, 8 views, 14 named queries, guarded read-only SQL (timeout/memory limits).
   Real data: 2,363 rows, refresh 0.48 s after bulk-insert rewrite (was 31 s); tiers match Postgres. Review subagent: 7 findings, 6 fixed, 1 documented (guard over-blocks some harmless words).
   daily.yml refreshes + summarises the warehouse. 278 tests, 98% cov.
-- [ ] B7 scale test | [ ] B8 dashboard | [ ] B9 hardening | [ ] B10 live integrations | [ ] B11 docs + v1.0.0
+- [x] B7 10x scale test (`cse.bench`, `cse bench`, `docs/SCALING.md`, raw reports in docs/): 1,000 synthetic accounts through every stage on Postgres 16 with an in-process fake ATS
+  (2% failing, 5% throttled boards). Fixed N+1s (score 4.0->1.1 s, 3,929->988 SQL; alert 1.0->0.15 s, 1,032->20 SQL; full re-run SQL 9,829->4,895), API pool 5+10 -> 20+20
+  (104 -> 0 connections opened per 600 requests; ~+20% throughput in an interleaved A/B), lease scan throttled. Correctness at scale: 0 re-scores when nothing changed, exactly the changed 10% re-scored.
+  Timings noisy (up to 2x between runs on this machine): docs quote query counts + medians. Queue ~100-145 jobs/s, not a bottleneck. 291 tests.
+- [ ] B8 dashboard | [ ] B9 hardening | [ ] B10 live integrations | [ ] B11 docs + v1.0.0
 
 ## Next step
-B7: 10x scale test (synthetic 1,000 accounts: collect->score->sync->alert, queue, warehouse; report p95s, DB indexes, bottlenecks).
+B8: Jinja2 + HTMX dashboard (accounts, hot list, brief view, runs) with feedback buttons that become new eval labels; keep it dependency-light and covered by tests.
 
 ## Known issues / notes for Milestone B
 - Fixed during A8: DORA regex matched DevOps 'DORA metrics' (now rejected by context); LLM top-N ranking drifted by mixing scorers (now ranks by rules score; regression test).

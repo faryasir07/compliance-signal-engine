@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from datetime import UTC, datetime
 from typing import Any
 
@@ -149,6 +149,20 @@ class SignalRepo:
         self.s.flush()
         return added, len(stale)
 
+    def for_accounts(self, account_ids: Iterable[int]) -> dict[int, list[Signal]]:
+        """All signals for many accounts in a few queries (avoids one query per account)."""
+        ids = list(account_ids)
+        out: dict[int, list[Signal]] = {i: [] for i in ids}
+        for start in range(0, len(ids), 500):
+            chunk = ids[start : start + 500]
+            for sig in self.s.scalars(
+                select(Signal)
+                .where(Signal.account_id.in_(chunk))
+                .order_by(Signal.account_id, Signal.detected_at.desc())
+            ):
+                out[sig.account_id].append(sig)
+        return out
+
     def for_account(self, account_id: int) -> Sequence[Signal]:
         return self.s.scalars(
             select(Signal)
@@ -209,6 +223,11 @@ class CrmSyncRepo:
     def __init__(self, s: Session) -> None:
         self.s = s
 
+    def for_target(self, target: str) -> dict[int, CrmSync]:
+        return {
+            r.account_id: r for r in self.s.scalars(select(CrmSync).where(CrmSync.target == target))
+        }
+
     def get(self, account_id: int, target: str) -> CrmSync | None:
         return self.s.scalar(
             select(CrmSync).where(CrmSync.account_id == account_id, CrmSync.target == target)
@@ -222,9 +241,12 @@ class CrmSyncRepo:
         external_id: str | None,
         score_id: int | None,
         error: str | None = None,
+        existing: CrmSync | None = None,
     ) -> CrmSync:
-        row = self.get(account_id, target) or CrmSync(
-            account_id=account_id, target=target, status=status
+        row = (
+            existing
+            or self.get(account_id, target)
+            or CrmSync(account_id=account_id, target=target, status=status)
         )
         row.status, row.error = status, error
         if external_id:
@@ -300,6 +322,36 @@ class SnapshotRepo:
                 .limit(2)
             )
         )
+
+    def deltas(self, account_ids: Iterable[int]) -> dict[int, Delta | None]:
+        """Change between each account's two newest snapshots, using one window query per chunk."""
+        ids = list(account_ids)
+        out: dict[int, Delta | None] = {i: None for i in ids}
+        snap = AccountSnapshot
+        for start in range(0, len(ids), 500):
+            chunk = ids[start : start + 500]
+            rn = (
+                func.row_number()
+                .over(
+                    partition_by=snap.account_id,
+                    order_by=(snap.taken_at.desc(), snap.id.desc()),
+                )
+                .label("rn")
+            )
+            ranked = select(snap.id.label("sid"), rn).where(snap.account_id.in_(chunk)).subquery()
+            rows = self.s.scalars(
+                select(snap)
+                .join(ranked, snap.id == ranked.c.sid)
+                .where(ranked.c.rn <= 2)
+                .order_by(snap.account_id, snap.taken_at.desc(), snap.id.desc())
+            ).all()
+            newest_two: dict[int, list[AccountSnapshot]] = {}
+            for row in rows:
+                newest_two.setdefault(row.account_id, []).append(row)
+            for acc_id, pair in newest_two.items():
+                if len(pair) == 2:
+                    out[acc_id] = compute_delta(self.to_state(pair[1]), self.to_state(pair[0]))
+        return out
 
     def count(self, account_id: int) -> int:
         return (

@@ -23,6 +23,7 @@ def build_report(session: Session, run_id: int | None, top_n: int = 15) -> Alert
     by_id = {a.id: a for a in accounts.all()}
     hot = sorted((s for s in latest.values() if s.tier == "hot"), key=lambda s: -s.score)[:top_n]
     items: list[AlertItem] = []
+    hot_deltas = snaps.deltas(s.account_id for s in hot)
     for sc in hot:
         acc = by_id[sc.account_id]
         sigs = signals.for_account(acc.id)
@@ -35,7 +36,7 @@ def build_report(session: Session, run_id: int | None, top_n: int = 15) -> Alert
             for s in sorted(sigs, key=lambda s: order.get(s.type, 9))
             if s.evidence_url and s.type in order
         ]
-        delta = snaps.delta(acc.id)
+        delta = hot_deltas[acc.id]
         reasons = strip_trend_reasons(list(sc.reasons or []), history=delta is not None)
         items.append(
             AlertItem(
@@ -56,8 +57,9 @@ def build_report(session: Session, run_id: int | None, top_n: int = 15) -> Alert
         )
     movers: list[tuple[str, str, list[str]]] = []
     with_history = 0
+    all_deltas = snaps.deltas(by_id)
     for acc_id, acc in by_id.items():
-        d = snaps.delta(acc_id)
+        d = all_deltas[acc_id]
         if d is None:
             continue
         with_history += 1

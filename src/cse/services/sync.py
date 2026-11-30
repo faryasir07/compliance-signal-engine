@@ -13,6 +13,7 @@ from cse.repositories import AccountRepo, CrmSyncRepo
 def sync_crm(session: Session, crm: CRM, force: bool = False) -> dict[str, int]:
     accounts, syncs = AccountRepo(session), CrmSyncRepo(session)
     latest = accounts.latest_scores()
+    existing = syncs.for_target(crm.name)
     records: list[CRMRecord] = []
     score_ids: dict[int, int] = {}
     skipped = 0
@@ -20,7 +21,7 @@ def sync_crm(session: Session, crm: CRM, force: bool = False) -> dict[str, int]:
         sc = latest.get(acc.id)
         if not sc:
             continue
-        prev = syncs.get(acc.id, crm.name)
+        prev = existing.get(acc.id)
         if prev and prev.status == "synced" and prev.synced_score_id == sc.id and not force:
             skipped += 1
             continue
@@ -51,7 +52,13 @@ def sync_crm(session: Session, crm: CRM, force: bool = False) -> dict[str, int]:
     errors: list[str] = []
     for o in outcomes:
         syncs.record(
-            o.account_id, crm.name, o.status, o.external_id, score_ids[o.account_id], o.error
+            o.account_id,
+            crm.name,
+            o.status,
+            o.external_id,
+            score_ids[o.account_id],
+            o.error,
+            existing=existing.get(o.account_id),
         )
         if o.status == "synced":
             counts["synced"] += 1
