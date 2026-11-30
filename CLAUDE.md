@@ -51,7 +51,7 @@ Main session = repo supervisor (code, DB, commits). Use <= 3 background subagent
 .\.venv\Scripts\Activate.ps1
 pytest --cov                       # tests + coverage (CI gate: 80%)
 ruff check src tests; ruff format src tests; mypy src
-cse seed | collect | score --llm-top 20 | sync | alert | run | status | serve | db-upgrade
+cse integrations check [--slack-test] | sync [--dry-run|--limit N|--yes] | seed | collect | score --llm-top 20 | sync | alert | run | status | serve | db-upgrade
 cse brief DOMAIN [--llm] | worker --metrics-port 9102 | eval [--split held_out] [--scorer rules|claude_code] | score --llm-gold-split held_out
 cse enqueue | worker [--scheduler] | scheduler | schedule NAME | queue | dlq [--requeue ID]
 docker compose up -d postgres      # then set CSE_DATABASE_URL=postgresql+psycopg://cse:cse@localhost:5432/cse

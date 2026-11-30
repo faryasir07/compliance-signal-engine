@@ -72,7 +72,7 @@ SLACK_WEBHOOK_URL when reached; keep `.vscode/` ignored. Repo stays PRIVATE unti
   (3) bandit (0 medium+), pip-audit (clean), defusedxml for the Personio feed, pre-commit, CODEOWNERS, SECURITY.md, Dependabot, CI security job, Actions pinned to SHAs + least-privilege tokens.
   Review subagent found 8 more issues (7 fixed, 1 documented: DNS-rebinding window). Found and fixed a vacuous test of my own (redirect-following hid a failed auth). Verified: real-network enrichment unchanged
   (12 accounts), Docker stack with auth (401/403/303 matrix, login flow, Prometheus bearer scrape, hostile Host 400).
-- [~] B10 live integrations: PREP DONE (URL redaction in logs/errors, `cse integrations check`, `cse sync --dry-run/--limit/--yes` guard, `docs/DEPLOYMENT.md`, tests). WAITING for user to put HUBSPOT_TOKEN/SLACK_WEBHOOK_URL in .env and say done; then live Slack test + 3-company HubSpot sync | [ ] B11 docs + v1.0.0
+- [x] B10 live integrations: HubSpot (service key) preflight green, 3-company live write then all 100 synced (100 created, 0 failed, re-run = 100 skipped, `--force` on 3 = updated not duplicated); Slack webhook live (test + hot-accounts alert, 15 hot) after rotating a webhook exposed in a screenshot. Secrets redacted from URLs/logs; `cse integrations check`; `cse sync --dry-run/--limit/--yes` guard; `docs/DEPLOYMENT.md`. Found: Slack sink reports success even when delivery is unverified (documented).
 
 ## Next step
 B10: live HubSpot + Slack and a deployment guide. STOP AND ASK THE USER for HUBSPOT_TOKEN and SLACK_WEBHOOK_URL before anything live (keep them in `.env` only, never in files that are committed).
