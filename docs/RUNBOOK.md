@@ -33,7 +33,7 @@ For whoever is on call. Commands assume the repo root and an activated `.venv`; 
 
 ## Routine tasks
 
-- Daily: the scheduler enqueues collect, score, sync, alert and warehouse refresh. `daily.yml` in GitHub Actions is a no-credentials smoke run.
+- Daily: the scheduler enqueues collect, score, sync, alert and warehouse refresh. `daily.yml` in GitHub Actions runs rules-only on SQLite with HubSpot disabled and posts to Slack only if the `SLACK_WEBHOOK_URL` repository secret is set.
 - Weekly: look at the dead-letter queue and the Grafana error panels.
 - Monthly: test a database restore (`docs/DEPLOYMENT.md`), rotate any key a person left with, review Dependabot PRs.
 
