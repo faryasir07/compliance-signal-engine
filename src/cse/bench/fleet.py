@@ -72,7 +72,7 @@ FRAMEWORK_RATE = {
 
 def _rng(*parts: object) -> random.Random:
     digest = hashlib.sha256("|".join(map(str, parts)).encode()).digest()
-    return random.Random(int.from_bytes(digest[:8], "big"))
+    return random.Random(int.from_bytes(digest[:8], "big"))  # nosec B311 - synthetic data
 
 
 def _pick_ats(r: random.Random) -> str:

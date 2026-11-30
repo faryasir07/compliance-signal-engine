@@ -45,4 +45,6 @@ button:hover, button:focus-visible { outline: 2px solid var(--accent); outline-o
 .msg { padding: .4rem .6rem; border-radius: 6px; background: var(--hot-bg); color: var(--hot); } .msg.ok { background: var(--cold-bg); color: var(--fg); }
 .pager { margin-top: 1rem; display: flex; gap: 1.5rem; }
 .cite { font-size: 12px; text-decoration: none; }
+.who { margin-left: auto; } .linklike { border: 0; background: none; color: var(--accent); padding: 0 .25rem; text-decoration: underline; }
+.login { max-width: 420px; margin: 4rem auto; }
 code { background: var(--cold-bg); padding: 0 .3rem; border-radius: 4px; }

@@ -199,5 +199,4 @@ class ClaudeBriefWriter:
                 )
             except ScorerError as e:
                 last = e
-        assert last is not None
-        raise last
+        raise last or ScorerError("no attempt made")

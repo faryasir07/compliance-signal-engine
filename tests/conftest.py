@@ -38,6 +38,7 @@ def settings(tmp_path: Path) -> Settings:
         slack_webhook_url="",
         webhook_rate_limit=1000,
         allowed_hosts="localhost,127.0.0.1,[::1],api,testserver",
+        auth_required=False,  # most tests exercise endpoints; tests/test_auth.py turns it on
     )
 
 

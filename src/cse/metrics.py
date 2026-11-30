@@ -129,6 +129,13 @@ FEEDBACK = Counter(
     registry=REGISTRY,
 )
 
+AUTH = Counter(
+    "cse_auth_total",
+    "Authentication outcomes",
+    ["result"],  # ok | missing | invalid | revoked | expired | forbidden | login_ok | login_failed
+    registry=REGISTRY,
+)
+
 # --- briefs -------------------------------------------------------------------------------------
 BRIEF_CLAIMS = Counter(
     "cse_brief_claims_total",

@@ -19,7 +19,8 @@ services:
       postgres: { condition: service_healthy }
     environment:
       CSE_DATABASE_URL: postgresql+psycopg://cse:cse@postgres:5432/cse
-      CSE_WEBHOOK_SECRET: ${CSE_WEBHOOK_SECRET:-change-me}
+      CSE_WEBHOOK_SECRET: ${CSE_WEBHOOK_SECRET:?run `cse init-env` first}
+      CSE_METRICS_TOKEN: ${CSE_METRICS_TOKEN:?run `cse init-env` first}
       HUBSPOT_TOKEN: ${HUBSPOT_TOKEN:-}
       SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
@@ -53,8 +54,7 @@ services:
     image: prom/prometheus:latest
     command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=15d"]
     volumes:
-      - ./ops/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - ./ops/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ./ops/prometheus:/etc/prometheus:ro   # config, alert rules and metrics.token (from `cse init-env`)
       - promdata:/prometheus
     ports: ["127.0.0.1:9090:9090"]   # loopback only: metrics are not public
     depends_on: [api]
@@ -62,7 +62,7 @@ services:
   grafana:
     image: grafana/grafana:latest
     environment:
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}   # change for anything non-local
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?run `cse init-env` first}
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_AUTH_ANONYMOUS_ENABLED: "false"
     volumes:

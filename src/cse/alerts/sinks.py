@@ -88,7 +88,7 @@ class SlackWebhook:
 
     def __init__(self, url: str, user_agent: str, client: PoliteClient | None = None) -> None:
         self.url = url
-        self.client = client or PoliteClient(user_agent, max_retries=3)
+        self.client = client or PoliteClient(user_agent, max_retries=3, resolve_check=True)
 
     async def _post(self, payload: dict[str, object]) -> None:
         try:

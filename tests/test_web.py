@@ -269,7 +269,7 @@ def test_invalid_input_is_rejected_cleanly(ui):
 
 def test_feedback_is_rate_limited(ui, monkeypatch):
     client, _ = ui
-    monkeypatch.setattr(web_routes, "_feedback_limiter", RateLimiter(2, 60))
+    client.app.state.feedback_limiter = RateLimiter(2, 60)
     token = token_of(client)
     codes = [post_fb(client, label="warm", token=token).status_code for _ in range(4)]
     assert codes == [200, 200, 429, 429]

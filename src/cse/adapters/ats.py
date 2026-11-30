@@ -4,7 +4,10 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from typing import Any
-from xml.etree import ElementTree
+from xml.etree.ElementTree import ParseError  # nosec B405 - parsing goes through defusedxml
+
+from defusedxml import DefusedXmlException
+from defusedxml import ElementTree as SafeElementTree
 
 from cse.adapters.base import JobPost, SourceAdapter, html_to_text
 from cse.http import FetchError, PoliteClient
@@ -101,8 +104,9 @@ class PersonioAdapter:
     async def fetch(self, client: PoliteClient, token: str) -> list[JobPost]:
         resp = await client.get_checked(self.board_url(token))
         try:
-            root = ElementTree.fromstring(resp.content)
-        except ElementTree.ParseError as e:
+            # untrusted feed: defusedxml refuses entity expansion (billion laughs) and DTD tricks
+            root = SafeElementTree.fromstring(resp.content)
+        except (ParseError, DefusedXmlException) as e:
             raise FetchError(self.board_url(token), "http_status", detail=f"bad xml: {e}") from e
         posts: list[JobPost] = []
         for p in root.findall("position"):

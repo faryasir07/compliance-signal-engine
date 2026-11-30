@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Sign in - Compliance Signal Engine{% endblock %}
+{% block content %}
+<section class="login feedback">
+  <h1>Sign in</h1>
+  <p class="muted">Paste an API key with the <code>read</code> scope. Create one on the server with <code>cse apikey create NAME</code>.</p>
+  <form hx-post="/ui/login" hx-target="#login-msg" hx-swap="innerHTML">
+    <input type="hidden" name="next" value="{{ next }}">
+    <label class="note">API key
+      <input type="password" name="key" autocomplete="off" required maxlength="200" autofocus>
+    </label>
+    <div class="buttons"><button type="submit">Sign in</button></div>
+  </form>
+  <div id="login-msg" aria-live="polite"></div>
+</section>
+{% endblock %}

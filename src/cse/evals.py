@@ -135,7 +135,8 @@ def fmt_pct(x: float) -> str:
 
 def summary_line(m: dict[str, object]) -> str:
     per = m["per_class"]
-    assert isinstance(per, dict)
+    if not isinstance(per, dict):
+        raise TypeError("per_class must be a mapping")
     h = per["hot"]
     return (
         f"n={m['n']} acc={fmt_pct(float(m['accuracy'])):>4} macroF1={float(m['macro_f1']):.2f} "  # type: ignore[arg-type]

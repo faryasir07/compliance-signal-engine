@@ -33,6 +33,7 @@ def default_client_factory(settings: Settings) -> Callable[[], PoliteClient]:
         max_retries=settings.http_max_retries,
         concurrency_per_host=settings.http_concurrency_per_host,
         min_interval=settings.http_min_interval,
+        resolve_check=True,  # refuse hosts that resolve to private/loopback/link-local addresses
     )
 
 
@@ -111,7 +112,8 @@ def execute_run(
     with session_scope(factory) as s:
         runs = RunRepo(s)
         run = runs.get(run_id)
-        assert run is not None
+        if run is None:
+            raise RuntimeError(f"run #{run_id} vanished before it could be finished")
         runs.finish(run, status, counts, errors)
         alerted = alerting.alert_on_failure(run, deps.sinks, st.error_rate_alert)
         counts["failure_alert_sent"] = alerted

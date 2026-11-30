@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 import re
+import secrets
 import signal
 import threading
 from pathlib import Path
@@ -15,6 +17,7 @@ from prometheus_client import start_http_server
 from sqlalchemy import func, select
 
 from cse import metrics as metrics_mod
+from cse.auth import ApiKeyRepo, insecure_defaults
 from cse.brief.writers import ClaudeBriefWriter
 from cse.config import Settings, get_settings
 from cse.db import make_engine, make_session_factory, session_scope, upgrade_schema
@@ -385,6 +388,124 @@ def _emit(cols: list[str], rows: list[tuple[object, ...]], fmt: str) -> None:
         typer.echo(_table(cols, rows))
 
 
+apikey_app = typer.Typer(help="API keys for the API, dashboard and metrics", no_args_is_help=True)
+app.add_typer(apikey_app, name="apikey")
+
+
+@apikey_app.command("create")
+def apikey_create(
+    name: Annotated[str, typer.Argument(help="Label such as dashboard-review (not a person)")],
+    scope: Annotated[
+        list[str] | None,
+        typer.Option("--scope", help="read, feedback, metrics, admin (repeatable)"),
+    ] = None,
+    days: Annotated[int, typer.Option(min=0, help="Lifetime in days (0 = never expires)")] = 90,
+) -> None:
+    """Create a key. It is printed ONCE and stored only as a SHA-256 digest."""
+    _, factory = _ctx()
+    try:
+        with session_scope(factory) as s:
+            key, row = ApiKeyRepo(s).create(name, scope or ["read", "feedback"], days or None)
+            info = {
+                "id": row.id,
+                "name": row.name,
+                "scopes": row.scopes,
+                "expires_at": row.expires_at,
+            }
+    except ValueError as e:
+        raise typer.BadParameter(str(e)) from e
+    typer.echo(f"API key (shown once, store it now):\n{key}\n", err=False)
+    _out(info)
+
+
+@apikey_app.command("list")
+def apikey_list() -> None:
+    """Keys with status and last use (never the key itself)."""
+    _, factory = _ctx()
+    with session_scope(factory) as s:
+        rows = []
+        for k in ApiKeyRepo(s).list():
+            state = "revoked" if k.revoked_at else ("active" if ApiKeyRepo.usable(k) else "expired")
+            rows.append(
+                {
+                    "id": k.id,
+                    "name": k.name,
+                    "prefix": k.prefix + "...",
+                    "scopes": k.scopes,
+                    "status": state,
+                    "expires_at": k.expires_at,
+                    "last_used_at": k.last_used_at,
+                }
+            )
+        _out(rows)
+
+
+@apikey_app.command("revoke")
+def apikey_revoke(key_id: int) -> None:
+    """Revoke a key; dashboard sessions started with it end immediately."""
+    _, factory = _ctx()
+    with session_scope(factory) as s:
+        ok = ApiKeyRepo(s).revoke(key_id)
+    _out({"revoked": ok})
+    if not ok:
+        raise typer.Exit(1)
+
+
+def _write_private(path: Path, text: str, mode: int) -> None:
+    """Write `text` to a file that is created with `mode` (a no-op on Windows)."""
+    path.unlink(missing_ok=True)  # an existing file would keep its old, possibly wider, mode
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode)
+    with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
+
+
+@app.command("init-env")
+def init_env(
+    path: Annotated[Path, typer.Option(help="File to write")] = Path(".env"),
+    example: Annotated[Path, typer.Option(help="Template")] = Path(".env.example"),
+    token_file: Annotated[Path, typer.Option(help="Prometheus bearer token file")] = Path(
+        "ops/prometheus/metrics.token"
+    ),
+    force: Annotated[bool, typer.Option(help="Overwrite an existing file")] = False,
+) -> None:
+    """Write .env with freshly generated secrets (webhook, Grafana, metrics token). Idempotent-safe:
+    refuses to overwrite unless --force. Secret values are never printed."""
+    if path.exists() and not force:
+        typer.echo(
+            f"{path} already exists; use --force to regenerate (this rotates every secret)",
+            err=True,
+        )
+        raise typer.Exit(1)
+    secrets_ = {
+        "CSE_WEBHOOK_SECRET": secrets.token_hex(32),
+        "GRAFANA_PASSWORD": secrets.token_urlsafe(18),
+        "CSE_METRICS_TOKEN": secrets.token_urlsafe(32),
+    }
+    lines = example.read_text(encoding="utf-8").splitlines() if example.exists() else []
+    seen: set[str] = set()
+    out_lines = []
+    for line in lines:
+        key = line.split("=", 1)[0].strip()
+        if key in secrets_ and not line.lstrip().startswith("#"):
+            out_lines.append(f"{key}={secrets_[key]}")
+            seen.add(key)
+        else:
+            out_lines.append(line)
+    out_lines += [f"{k}={v}" for k, v in secrets_.items() if k not in seen]
+    # created with the final permissions from the first byte (no readable window); `.env` is owner
+    # only. The metrics token must be readable by the Prometheus container (user `nobody`), so it is
+    # 0644: it only unlocks aggregate /metrics, and the host directory is the real boundary.
+    _write_private(path, "\n".join(out_lines) + "\n", 0o600)
+    token_file.parent.mkdir(parents=True, exist_ok=True)
+    _write_private(token_file, secrets_["CSE_METRICS_TOKEN"], 0o644)
+    _out(
+        {
+            "wrote": [str(path), str(token_file)],
+            "next": "cse apikey create dashboard --scope read --scope feedback",
+        }
+    )
+
+
 feedback_app = typer.Typer(help="Human verdicts from the dashboard", no_args_is_help=True)
 app.add_typer(feedback_app, name="feedback")
 
@@ -548,14 +669,46 @@ def status() -> None:
 
 
 @app.command()
-def serve(host: str = "127.0.0.1", port: int = 8000, reload: bool = False) -> None:
-    """Start the internal API (Swagger UI at /docs)."""
+def serve(
+    host: str = "127.0.0.1",
+    port: int = 8000,
+    reload: bool = False,
+    trust_proxy: Annotated[
+        str,
+        typer.Option(
+            help="Comma-separated IPs of reverse proxies whose X-Forwarded-For is trusted "
+            "(so rate limits see real client addresses). Default: 127.0.0.1 only."
+        ),
+    ] = "127.0.0.1",
+) -> None:
+    """Start the internal API (Swagger UI at /docs; requires an API key unless auth is off)."""
     import uvicorn
 
     settings: Settings = get_settings()
     configure_logging(settings.log_level)
+    problems = insecure_defaults(settings, host)
+    if problems:
+        for p in problems:
+            typer.echo(f"refusing to serve on {host}: {p}", err=True)
+        raise typer.Exit(1)
     upgrade_schema(settings.database_url)
-    uvicorn.run("cse.api.factory:app", host=host, port=port, reload=reload)
+    if settings.auth_required:
+        factory = make_session_factory(make_engine(settings.database_url))
+        with session_scope(factory) as s:
+            if not ApiKeyRepo(s).list():
+                typer.echo(
+                    "no API keys yet: create one with `cse apikey create dashboard`", err=True
+                )
+    else:
+        typer.echo("WARNING: authentication is disabled (CSE_AUTH_REQUIRED=false)", err=True)
+    uvicorn.run(
+        "cse.api.factory:app",
+        host=host,
+        port=port,
+        reload=reload,
+        proxy_headers=True,
+        forwarded_allow_ips=trust_proxy,
+    )
 
 
 @app.command("db-upgrade")

@@ -132,7 +132,8 @@ def run_select(
     timer = threading.Timer(timeout_s, con.interrupt)
     timer.start()
     try:
-        cur = con.execute(f"SELECT * FROM ({cleaned}) AS q LIMIT {int(limit)}")
+        # `cleaned` passed assert_read_only and the file is opened read-only without file access
+        cur = con.execute(f"SELECT * FROM ({cleaned}) AS q LIMIT {int(limit)}")  # nosec B608
         cols = [d[0] for d in cur.description or []]
         return cols, cur.fetchall()
     except duckdb.InterruptException as e:

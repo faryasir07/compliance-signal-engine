@@ -47,7 +47,7 @@ def new_token(secret: str) -> str:
 
 def valid_token(secret: str, token: str) -> bool:
     nonce, _, sig = token.partition(".")
-    return bool(nonce) and hmac.compare_digest(sig, _sign(secret, nonce))
+    return bool(nonce) and hmac.compare_digest(sig.encode(), _sign(secret, nonce).encode())
 
 
 def csrf_token_for(request: Request, secret: str) -> tuple[str, bool]:
@@ -82,7 +82,7 @@ def same_origin(request: Request) -> bool:
 def csrf_ok(request: Request, secret: str) -> bool:
     cookie = request.cookies.get(CSRF_COOKIE, "")
     header = request.headers.get(CSRF_HEADER, "")
-    return valid_token(secret, cookie) and hmac.compare_digest(cookie, header)
+    return valid_token(secret, cookie) and hmac.compare_digest(cookie.encode(), header.encode())
 
 
 class UiHeadersMiddleware(BaseHTTPMiddleware):

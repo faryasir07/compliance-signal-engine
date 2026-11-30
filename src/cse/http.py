@@ -4,12 +4,15 @@ per-host rate limiting with bounded concurrency, and robots.txt awareness."""
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import random
+import re
+import socket
 import time
 from collections.abc import Awaitable, Callable
 from email.utils import parsedate_to_datetime
 from urllib import robotparser
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 import httpx
 
@@ -18,10 +21,44 @@ from cse.logging import get_logger
 log = get_logger("http")
 
 RETRY_STATUS = {429, 500, 502, 503, 504}
+REDIRECT_STATUS = {301, 302, 303, 307, 308}
+MAX_REDIRECTS = 5
+BLOCKED_SUFFIXES = (".localhost", ".local", ".internal", ".lan", ".home.arpa")
+_NUMERIC_HOST = re.compile(r"(0x[0-9a-f]+|[0-9]+)(\.(0x[0-9a-f]+|[0-9]+))*")
+
+
+def unsafe_target(url: str) -> str | None:
+    """Reason a URL must never be fetched (SSRF guard), or None if it is acceptable.
+
+    Only http(s) to a real host name or a public IP literal. Loopback, private, link-local
+    (cloud metadata 169.254.169.254), multicast and reserved addresses are refused, as are
+    internal-looking names. This applies to every redirect target, not just the first URL.
+    """
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https"):
+        return f"scheme {parts.scheme or '(none)'!r} is not allowed"
+    host = (parts.hostname or "").lower().rstrip(".")
+    if not host:
+        return "no host"
+    if parts.username or parts.password:
+        return "credentials in URL"
+    if host == "localhost" or host.endswith(BLOCKED_SUFFIXES):
+        return f"internal host name {host!r}"
+    try:
+        ip = ipaddress.ip_address(host.strip("[]"))
+    except ValueError:
+        # legacy IPv4 spellings (2130706433, 127.1, 0x7f.1, 017700000001) are valid to the
+        # network stack but not to `ipaddress`: never treat an all-numeric host as a name
+        if _NUMERIC_HOST.fullmatch(host):
+            return f"non-canonical numeric host {host!r}"
+        return None  # a DNS name; see PoliteClient(resolve_check=True) for resolved addresses
+    if not ip.is_global or ip.is_multicast:
+        return f"non-public address {ip}"
+    return None
 
 
 class FetchError(Exception):
-    """Structured fetch failure. `kind` is one of: http_status, timeout, network, robots."""
+    """Fetch failure. `kind`: http_status, timeout, network, robots, blocked or redirects."""
 
     def __init__(self, url: str, kind: str, status: int | None = None, detail: str = "") -> None:
         self.url, self.kind, self.status, self.detail = url, kind, status, detail
@@ -55,12 +92,16 @@ class PoliteClient:
         sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
         headers: dict[str, str] | None = None,
         client: httpx.AsyncClient | None = None,
+        resolve_check: bool = False,
     ) -> None:
         h = {"User-Agent": user_agent, "Accept": "*/*", **(headers or {})}
         self._client = client or httpx.AsyncClient(
             timeout=timeout, headers=h, follow_redirects=True
         )
         self.user_agent = user_agent
+        # production: also refuse names that RESOLVE to private/loopback/link-local addresses
+        self.resolve_check = resolve_check
+        self._vetted: set[str] = set()
         self.max_retries = max_retries
         self.concurrency = concurrency_per_host
         self.min_interval = min_interval
@@ -82,7 +123,7 @@ class PoliteClient:
 
     def _backoff(self, attempt: int) -> float:
         cap = min(self.max_backoff, self.base_backoff * (2**attempt))
-        return random.uniform(cap / 2, cap)  # noqa: S311 - jitter, not crypto
+        return random.uniform(cap / 2, cap)  # noqa: S311  # nosec B311 - jitter, not crypto
 
     async def _pace(self, host: str) -> None:
         """Enforce a minimum interval between requests to the same host."""
@@ -93,6 +134,10 @@ class PoliteClient:
             await self._sleep(slot - now)
 
     async def request(self, method: str, url: str, **kw: object) -> httpx.Response:
+        """One vetted hop with retries. Never follows redirects itself (use `get`, which does so
+        hop by hop), and always runs the SSRF guard first, whatever the caller."""
+        await self._check_target(url)
+        kw.setdefault("follow_redirects", False)
         host = urlsplit(url).netloc
         sem = self._sems.setdefault(host, asyncio.Semaphore(self.concurrency))
         last: FetchError | None = None
@@ -122,11 +167,10 @@ class PoliteClient:
                 log.warning("http_retry", url=url, attempt=attempt + 1, wait=round(wait, 2))
                 await self._sleep(wait)
         self.stats["failures"] += 1
-        assert last is not None
-        raise last
+        raise last if last is not None else FetchError(url, "network", detail="no attempt made")
 
     async def get(self, url: str, **kw: object) -> httpx.Response:
-        return await self.request("GET", url, **kw)
+        return await self._get_following(url, robots=False, **kw)
 
     async def get_checked(self, url: str, **kw: object) -> httpx.Response:
         """GET that raises FetchError on non-2xx."""
@@ -136,13 +180,59 @@ class PoliteClient:
             raise FetchError(url, "http_status", resp.status_code)
         return resp
 
+    async def _resolve(self, host: str) -> list[str]:
+        try:
+            infos = await asyncio.get_running_loop().getaddrinfo(
+                host, None, type=socket.SOCK_STREAM
+            )
+        except OSError:
+            return []  # unresolvable: the request itself fails as an ordinary network error
+        return [str(info[4][0]) for info in infos]
+
+    async def _check_target(self, url: str) -> None:
+        reason = unsafe_target(url)
+        host = urlsplit(url).hostname or ""
+        if reason is None and self.resolve_check and host not in self._vetted:
+            addresses = await self._resolve(host)
+            if not addresses:
+                reason = f"{host} did not resolve (refused: fail closed)"
+            for addr in addresses:
+                ip = ipaddress.ip_address(addr)
+                if not ip.is_global or ip.is_multicast:
+                    reason = f"{host} resolves to non-public address {ip}"
+                    break
+            if reason is None:
+                self._vetted.add(host)  # vetted once per client; a rebinding window remains
+        if reason:
+            log.warning("fetch_blocked", url=url, reason=reason)
+            raise FetchError(url, "blocked", detail=reason)
+
+    async def _get_following(self, url: str, *, robots: bool, **kw: object) -> httpx.Response:
+        """GET with redirects followed by hand, so EVERY hop is vetted before it is requested:
+        SSRF guard, and (when `robots`) robots.txt of the hop's own host and path."""
+        current = url
+        for _ in range(MAX_REDIRECTS + 1):
+            await self._check_target(current)
+            if robots and not await self.allowed_by_robots(current):
+                raise FetchError(
+                    current, "robots", detail="" if current == url else f"redirect from {url}"
+                )
+            resp = await self.request("GET", current, **kw)
+            location = resp.headers.get("location")
+            if resp.status_code in REDIRECT_STATUS and location:
+                current = urljoin(current, location)
+                continue
+            return resp
+        raise FetchError(url, "redirects", detail=f"more than {MAX_REDIRECTS} redirects")
+
     async def allowed_by_robots(self, url: str) -> bool:
         parts = urlsplit(url)
         origin = f"{parts.scheme}://{parts.netloc}"
         if origin not in self._robots:
             parser: robotparser.RobotFileParser | None = robotparser.RobotFileParser()
             try:
-                resp = await self.get(f"{origin}/robots.txt")
+                # robots.txt may redirect (RFC 9309 allows up to 5 hops); targets are still vetted
+                resp = await self._get_following(f"{origin}/robots.txt", robots=False)
                 if resp.status_code == 200:
                     parser.parse(resp.text.splitlines())  # type: ignore[union-attr]
                 elif 400 <= resp.status_code < 500:
@@ -158,6 +248,6 @@ class PoliteClient:
         return parser.can_fetch(self.user_agent, url)
 
     async def get_if_allowed(self, url: str) -> httpx.Response:
-        if not await self.allowed_by_robots(url):
-            raise FetchError(url, "robots")
-        return await self.get(url)
+        """robots.txt-respecting GET. Redirects are followed manually and re-checked on the FINAL
+        host: a trust page that redirects to another domain must obey that domain's rules."""
+        return await self._get_following(url, robots=True)

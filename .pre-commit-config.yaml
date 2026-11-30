@@ -1,0 +1,38 @@
+# Install once:  pip install pre-commit && pre-commit install
+# Run everything: pre-commit run --all-files
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-yaml
+      - id: check-toml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: detect-private-key
+      - id: check-added-large-files
+        args: ["--maxkb=1200"]      # the vendored htmx.min.js is ~50 KB; the DuckDB/db files are ignored
+      - id: end-of-file-fixer
+        exclude: '(^reports/|^docs/.*\.json$|\.min\.js$|\.csv$)'
+      - id: trailing-whitespace
+        exclude: '(^reports/|\.min\.js$|\.csv$|^evals/)'
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff
+        args: ["--fix"]
+      - id: ruff-format
+  - repo: https://github.com/PyCQA/bandit
+    rev: 1.9.4
+    hooks:
+      - id: bandit
+        args: ["-ll", "-q", "-c", "pyproject.toml"]
+        additional_dependencies: ["bandit[toml]"]
+        files: ^src/
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy
+        entry: python -m mypy src
+        language: system
+        pass_filenames: false
+        types: [python]

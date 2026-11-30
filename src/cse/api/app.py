@@ -19,6 +19,7 @@ from starlette.responses import Response
 
 from cse import __version__, metrics
 from cse.api import schemas
+from cse.api.authn import AuthMiddleware
 from cse.api.errors import ApiError, install_handlers
 from cse.api.ratelimit import RateLimiter
 from cse.config import Settings, get_settings
@@ -104,6 +105,7 @@ def create_app(
         version=__version__,
         description="Internal API: accounts, scores, runs and the inbound-lead webhook.",
     )
+    app.add_middleware(AuthMiddleware)  # inside RequestId: denials carry an X-Request-ID
     app.add_middleware(RequestIdMiddleware)
     install_handlers(app)
     hosts = [h.strip() for h in settings.allowed_hosts.split(",") if h.strip()]
@@ -113,6 +115,9 @@ def create_app(
         app.include_router(web_router)
         app.mount("/ui/static", StaticFiles(directory=str(WEB_DIR / "static")), name="ui-static")
     app.state.settings, app.state.session_factory = settings, factory
+    # per-app (not module-global) so apps and tests never share counters
+    app.state.feedback_limiter = RateLimiter(30, 60)  # verdicts per minute per client
+    app.state.login_limiter = RateLimiter(5, 60)  # sign-in attempts per minute per client
     metrics.register_db_state(factory)
 
     def to_account_out(acc, score) -> schemas.AccountOut:

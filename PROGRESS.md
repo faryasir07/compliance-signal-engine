@@ -54,7 +54,7 @@ SLACK_WEBHOOK_URL when reached; keep `.vscode/` ignored. Repo stays PRIVATE unti
   API/pipeline/scorer chain/fact-check/worker/briefs/webhook; `ops/` prometheus.yml + 15 alert rules + Grafana dashboard (rules and
   dashboard drafted by a subagent, validated by me). Compose gets prometheus + grafana (loopback only). Verified in Docker on real data:
   targets up, gauges match the DB, promtool OK, 15/15 rules healthy, 30/30 dashboard queries OK, `ApiTargetDown` fired after its 2m `for`.
-  Caveats: /metrics is unauthenticated until B9; rules-only scoring bypasses the provider chain, so scorer metrics cover the LLM stage only.
+  Caveats: rules-only scoring bypasses the provider chain, so scorer metrics cover the LLM stage only.
 - [x] B6 DuckDB warehouse (`warehouse/`, `cse warehouse refresh|queries|query|sql`, scheduled `warehouse_refresh` job, auto-queued after each pipeline job):
   atomic private-temp swap validated vs source counts, no PII/free text, 8 views, 14 named queries, guarded read-only SQL (timeout/memory limits).
   Real data: 2,363 rows, refresh 0.48 s after bulk-insert rewrite (was 31 s); tiers match Postgres. Review subagent: 7 findings, 6 fixed, 1 documented (guard over-blocks some harmless words).
@@ -66,11 +66,16 @@ SLACK_WEBHOOK_URL when reached; keep `.vscode/` ignored. Repo stays PRIVATE unti
 - [x] B8 Jinja2 + HTMX dashboard (`web/`, `/ui`): overview, accounts (HTMX partials), account detail with verified brief + citations, runs/queue, feedback page; `feedback` table (migration 0004),
   verdicts stored against the shown score; `cse feedback summary|export`, `cse eval --feedback`, warehouse `fact_feedback` + `v_feedback_agreement`. Vendored htmx 2.0.4 (sha256 pinned), strict CSP, signed CSRF,
   Host allow-list, streaming body cap, rate limit. Review subagent: 8 findings, 7 fixed (DNS rebinding, signed tokens, body cap, NUL bytes, score binding, history restore, guard order) + 1 mitigated (names in notes).
-  Verified: real-data crawl (60 pages, 0 errors, 0 inline scripts), wheel contents, Docker image. 319 tests. NOTE: no authentication until B9; compose binds 127.0.0.1.
-- [ ] B9 hardening | [ ] B10 live integrations | [ ] B11 docs + v1.0.0
+  Verified: real-data crawl (60 pages, 0 errors, 0 inline scripts), wheel contents, Docker image. 319 tests. (authentication added in B9; compose binds 127.0.0.1)
+- [x] B9 hardening: (1) robots.txt re-checked on the FINAL host after every redirect hop, plus an SSRF guard on every request and hop (single choke point `PoliteClient.request`; legacy numeric IP forms blocked, DNS failures fail closed);
+  (2) API-key auth for API + dashboard + /metrics (hashed keys, scopes, signed sessions with derived sub-keys, `cse apikey`, `cse init-env`, secure-default refusals);
+  (3) bandit (0 medium+), pip-audit (clean), defusedxml for the Personio feed, pre-commit, CODEOWNERS, SECURITY.md, Dependabot, CI security job, Actions pinned to SHAs + least-privilege tokens.
+  Review subagent found 8 more issues (7 fixed, 1 documented: DNS-rebinding window). Found and fixed a vacuous test of my own (redirect-following hid a failed auth). Verified: real-network enrichment unchanged
+  (12 accounts), Docker stack with auth (401/403/303 matrix, login flow, Prometheus bearer scrape, hostile Host 400).
+- [ ] B10 live integrations | [ ] B11 docs + v1.0.0
 
 ## Next step
-B9: API-key auth for API + UI + /metrics, pip-audit, bandit, pre-commit, CODEOWNERS, SECURITY.md, and re-check robots.txt on the FINAL host after redirects (user request).
+B10: live HubSpot + Slack and a deployment guide. STOP AND ASK THE USER for HUBSPOT_TOKEN and SLACK_WEBHOOK_URL before anything live (keep them in `.env` only, never in files that are committed).
 
 ## Known issues / notes for Milestone B
 - Fixed during A8: DORA regex matched DevOps 'DORA metrics' (now rejected by context); LLM top-N ranking drifted by mixing scorers (now ranks by rules score; regression test).

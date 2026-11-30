@@ -429,6 +429,7 @@ class FeedbackRepo:
         note: str = "",
         score: Score | None = None,
         source: str = "ui",
+        api_key_id: int | None = None,
     ) -> Feedback:
         if label not in FEEDBACK_LABELS:
             raise ValueError(f"label must be one of {FEEDBACK_LABELS}")
@@ -440,6 +441,7 @@ class FeedbackRepo:
             tier_at_time=score.tier if score else None,
             scorer=score.scorer if score else None,
             source=source,
+            api_key_id=api_key_id,
         )
         self.s.add(row)
         self.s.flush()

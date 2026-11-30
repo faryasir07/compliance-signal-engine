@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
-import subprocess
+import subprocess  # nosec B404 - fixed argv list for the local `claude` CLI, never a shell
 import tempfile
 from collections.abc import Callable
 
@@ -103,8 +103,7 @@ class ClaudeCodeScorer:
                 return parse_result(self._call(prompt + suffix))
             except ScorerError as e:
                 last = e
-        assert last is not None
-        raise last
+        raise last or ScorerError("no attempt made")
 
 
 class AnthropicAPIScorer:
@@ -143,5 +142,4 @@ class AnthropicAPIScorer:
                 last = ScorerError(f"anthropic api network: {type(e).__name__}")
             except ScorerError as e:
                 last = e
-        assert last is not None
-        raise last
+        raise last or ScorerError("no attempt made")

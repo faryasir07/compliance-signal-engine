@@ -161,6 +161,23 @@ class AccountSnapshot(Base):
     has_trust_page: Mapped[bool | None] = mapped_column(Boolean)
 
 
+class ApiKey(Base):
+    """An API key (stored only as a SHA-256 digest). `name` is a label like "dashboard-review",
+    never a person's name."""
+
+    __tablename__ = "api_keys"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(64))
+    prefix: Mapped[str] = mapped_column(String(12))  # first characters, for recognising a key
+    key_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    scopes: Mapped[list[str]] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class Feedback(Base):
     """A reviewer's verdict on an account's tier, given in the dashboard.
 
@@ -181,6 +198,9 @@ class Feedback(Base):
     tier_at_time: Mapped[str | None] = mapped_column(String(8))
     scorer: Mapped[str | None] = mapped_column(String(32))
     source: Mapped[str] = mapped_column(String(16), default="ui")
+    api_key_id: Mapped[int | None] = mapped_column(
+        ForeignKey("api_keys.id", ondelete="SET NULL"), index=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 

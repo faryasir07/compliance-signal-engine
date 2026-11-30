@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import asyncio
 from datetime import UTC, datetime, timedelta
-from xml.sax.saxutils import escape
+from xml.sax.saxutils import escape  # nosec B406 - escaping only, nothing is parsed
 
 from starlette.applications import Starlette
 from starlette.requests import Request

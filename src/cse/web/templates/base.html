@@ -17,6 +17,7 @@
       <a href="/ui/feedback" {% if page == "feedback" %}aria-current="page"{% endif %}>Feedback</a>
       <a href="/ui/runs" {% if page == "runs" %}aria-current="page"{% endif %}>Runs</a>
     </nav>
+    {% if principal %}<span class="who muted">{{ principal.name }} <button type="button" class="linklike" hx-post="/ui/logout">Sign out</button></span>{% endif %}
   </header>
   <main>
     {% block content %}{% endblock %}

@@ -14,8 +14,8 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy.orm import Session
 from starlette.templating import Jinja2Templates
 
-from cse import metrics
-from cse.api.ratelimit import RateLimiter
+from cse import auth, metrics
+from cse.auth import ApiKeyRepo
 from cse.brief.render import safe_url
 from cse.jobs import JobQueue
 from cse.models import Score
@@ -59,13 +59,13 @@ def get_session(request: Request) -> Iterator[Session]:
 
 SessionDep = Annotated[Session, Depends(get_session)]
 router = APIRouter(prefix="/ui", tags=["ui"], include_in_schema=False)
-_feedback_limiter = RateLimiter(30, 60)  # 30 verdicts per minute per client
 
 
 def render(request: Request, name: str, status: int = 200, **ctx: Any) -> HTMLResponse:
-    token, fresh = security.csrf_token_for(request, request.app.state.settings.webhook_secret)
+    token, fresh = security.csrf_token_for(request, auth.csrf_key(request.app.state.settings))
+    principal = getattr(request.state, "principal", None)
     response = templates.TemplateResponse(
-        request, name, {"csrf_token": token, **ctx}, status_code=status
+        request, name, {"csrf_token": token, "principal": principal, **ctx}, status_code=status
     )
     response.headers.append("Vary", "HX-Request")
     if fresh:
@@ -271,13 +271,13 @@ def _widget(
 @router.post("/accounts/{domain}/feedback", response_class=HTMLResponse)
 async def post_feedback(domain: str, request: Request, s: SessionDep) -> HTMLResponse:
     # guards first: nothing about accounts is revealed to a request that fails them
-    secret = request.app.state.settings.webhook_secret
+    secret = auth.csrf_key(request.app.state.settings)
     if not security.same_origin(request) or not security.csrf_ok(request, secret):
         return _refused(
             request, "Request rejected (CSRF check). The page will reload.", 403, HX_Refresh="true"
         )
     client = request.client.host if request.client else "unknown"
-    wait = _feedback_limiter.check(client)
+    wait = request.app.state.feedback_limiter.check(client)
     if wait is not None:
         return _refused(request, f"Too many verdicts; retry in {int(wait) + 1}s.", 429)
     body = await _read_capped(request)
@@ -301,7 +301,67 @@ async def post_feedback(domain: str, request: Request, s: SessionDep) -> HTMLRes
             )
     else:
         shown = ScoreRepo(s).latest(acc.id)
-    row = FeedbackRepo(s).add(acc.id, label, form.get("note", ""), shown)
+    principal = getattr(request.state, "principal", None)
+    row = FeedbackRepo(s).add(
+        acc.id, label, form.get("note", ""), shown, api_key_id=getattr(principal, "key_id", None)
+    )
     s.commit()
     metrics.FEEDBACK.labels(row.label).inc()
     return _widget(request, s, acc, saved=True)
+
+
+# --- sign in / out --------------------------------------------------------------------------------
+@router.get("/login", response_class=HTMLResponse)
+def login_page(request: Request, next: str = "/ui/") -> HTMLResponse:
+    return render(request, "login.html", next=auth.safe_next(next), page="login")
+
+
+@router.post("/login", response_class=HTMLResponse)
+async def login(request: Request, s: SessionDep) -> HTMLResponse:
+    settings = request.app.state.settings
+    if not security.same_origin(request) or not security.csrf_ok(request, auth.csrf_key(settings)):
+        return _refused(request, "Request rejected (CSRF check). Reload the page.", 403)
+    client = request.client.host if request.client else "unknown"
+    wait = request.app.state.login_limiter.check(client)
+    if wait is not None:
+        metrics.AUTH.labels("rate_limited").inc()
+        return _refused(request, f"Too many attempts; retry in {int(wait) + 1}s.", 429)
+    body = await _read_capped(request, 2048)
+    if body is None:
+        return _refused(request, "Request too large.", 413)
+    form = {k: v[0] for k, v in parse_qs(body.decode("utf-8", "replace")).items() if v}
+    principal, _ = ApiKeyRepo(s).authenticate(form.get("key", "").strip())
+    s.commit()
+    if principal is None or not principal.allows("read"):
+        metrics.AUTH.labels("login_failed").inc()
+        return _refused(request, "That key is invalid, expired or cannot open the dashboard.", 401)
+    metrics.AUTH.labels("login_ok").inc()
+    response = HTMLResponse(status_code=204)
+    response.headers["HX-Redirect"] = auth.safe_next(form.get("next"))
+    response.set_cookie(
+        auth.SESSION_COOKIE,
+        auth.make_session(
+            auth.session_key(settings), principal.key_id or 0, settings.session_hours
+        ),
+        httponly=True,
+        samesite="strict",
+        secure=request.url.scheme == "https",
+        path="/ui",
+        max_age=settings.session_hours * 3600,
+    )
+    security.set_csrf_cookie(
+        response, security.new_token(auth.csrf_key(settings)), request
+    )  # rotate
+    return response
+
+
+@router.post("/logout", response_class=HTMLResponse)
+async def logout(request: Request) -> HTMLResponse:
+    settings = request.app.state.settings
+    if not security.same_origin(request) or not security.csrf_ok(request, auth.csrf_key(settings)):
+        return _refused(request, "Request rejected (CSRF check).", 403)
+    response = HTMLResponse(status_code=204)
+    response.headers["HX-Redirect"] = "/ui/login"
+    response.delete_cookie(auth.SESSION_COOKIE, path="/ui")
+    response.delete_cookie(security.CSRF_COOKIE, path="/ui")
+    return response

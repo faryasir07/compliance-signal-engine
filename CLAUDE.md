@@ -26,6 +26,7 @@ Public-signal pipeline: job-board APIs -> signals -> score -> CRM sync -> alerts
 - `scoring/` base, rules (explainable weights), llm (ClaudeCode CLI + Anthropic API), chain (fallback)
 - `crm/` LocalCRM, HubSpotCRM (v3) | `alerts/` MarkdownReport, SlackWebhook
 - `brief/` evidence index + writers (deterministic / Claude) + citation `verifier` + safe `render`; `services/brief.py`; `privacy.py` PII redaction
+- `auth.py` API keys (hashed), scopes, signed sessions, secure-default checks; `api/authn.py` AuthMiddleware; `cse apikey`, `cse init-env`
 - `web/` Jinja2 + HTMX dashboard under /ui (routes, security: CSRF/headers, templates, vendored htmx); `Feedback` rows = human labels (`cse feedback`, `cse eval --feedback`)
 - `bench/` synthetic fleet + in-process fake ATS + staged scale runner (`cse bench`); results in `docs/SCALING.md`
 - `warehouse/` DuckDB export (atomic swap, no PII), views, guarded read-only SQL; `cse warehouse ...`
@@ -58,7 +59,8 @@ docker compose up -d postgres      # then set CSE_DATABASE_URL=postgresql+psycop
 Env vars: see `.env.example`. Default DB if unset: `sqlite:///./cse.db`.
 
 ## Gotchas
-- UI is not authenticated yet: keep it loopback-bound, keep the Host allow-list and CSRF checks (guards run BEFORE account lookups), no inline script/style (CSP), never render untrusted text with `|safe`.
+- Auth is on by default (`CSE_AUTH_REQUIRED`): new endpoints get a scope in `auth.required_scope` (default `read`); never add a public path casually. Keep the Host allow-list and CSRF checks (guards run BEFORE account lookups), no inline script/style (CSP), never render untrusted text with `|safe`.
+- Secrets: sessions/CSRF use `auth.session_key/csrf_key` (derived), never the raw webhook secret. All outbound HTTP goes through `PoliteClient.request` (SSRF guard + manual redirects); do not use bare httpx for external URLs. Untrusted XML only via `defusedxml`.
 - Package data: new template/static file types must be listed in `[tool.setuptools.package-data]`, or the Docker image silently loses them.
 - Bulk-load, don't loop: use `SignalRepo.for_accounts`, `SnapshotRepo.deltas`, `CrmSyncRepo.for_target`, `AccountRepo.latest_scores` instead of per-account queries (the scale test counts SQL statements per stage).
 - `make_engine` pool is 20+20 on purpose (FastAPI thread pool); the default 5+10 caused connection churn.

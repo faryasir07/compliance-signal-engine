@@ -1,0 +1,14 @@
+# Every change needs the owner's review; the security-sensitive paths are listed explicitly so a
+# branch-protection rule ("require review from Code Owners") cannot silently skip them.
+*                                   @faryasir07
+/src/cse/auth.py                    @faryasir07
+/src/cse/api/authn.py               @faryasir07
+/src/cse/web/security.py            @faryasir07
+/src/cse/http.py                    @faryasir07
+/src/cse/privacy.py                 @faryasir07
+/src/cse/migrations/                @faryasir07
+/.github/                           @faryasir07
+/ops/                               @faryasir07
+/docker-compose.yml                 @faryasir07
+/Dockerfile                         @faryasir07
+/SECURITY.md                        @faryasir07

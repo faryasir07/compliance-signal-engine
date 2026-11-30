@@ -12,6 +12,7 @@ htmlcov/
 *.sqlite
 *.duckdb
 /warehouse/
+ops/prometheus/metrics.token
 *.egg-info/
 build/
 dist/

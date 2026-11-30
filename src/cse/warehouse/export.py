@@ -192,7 +192,7 @@ def _flush(con: duckdb.DuckDBPyConnection, table: str, batch: list[tuple[Any, ..
     width = len(batch[0])
     group = "(" + ",".join("?" * width) + ")"
     con.execute(
-        f"INSERT INTO {table} VALUES " + ",".join([group] * len(batch)),
+        f"INSERT INTO {table} VALUES " + ",".join([group] * len(batch)),  # nosec B608 - table is an internal constant, values are bound
         [v for row in batch for v in row],
     )
 
@@ -231,7 +231,7 @@ def refresh_warehouse(session: Session, path: str | Path) -> dict[str, Any]:
             con.execute(f"CREATE VIEW {name} AS {sql}")
         for table, model in SOURCES.items():  # validate against the SOURCE before the swap
             expected = session.scalar(select(func.count()).select_from(model)) or 0
-            got = con.execute(f"SELECT count(*) FROM {table}").fetchone()
+            got = con.execute(f"SELECT count(*) FROM {table}").fetchone()  # nosec B608 - constant table names
             if got is None or got[0] != expected or counts[table] != expected:
                 raise WarehouseError(
                     f"{table}: source has {expected} rows, wrote {counts[table]}, table holds {got}"

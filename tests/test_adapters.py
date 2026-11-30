@@ -136,3 +136,31 @@ def test_enrichment_security_txt_and_trust_page():
         None,
         None,
     )  # robots => unknown, not "absent"
+
+
+def test_personio_feed_with_entity_expansion_is_refused_not_expanded():
+    import asyncio
+
+    import httpx
+    import respx
+
+    from cse.adapters import get_adapter
+    from cse.http import FetchError, PoliteClient
+
+    bomb = (
+        '<?xml version="1.0"?><!DOCTYPE lolz [<!ENTITY a "aaaaaaaaaa">'
+        '<!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;"><!ENTITY c "&b;&b;&b;&b;&b;&b;&b;&b;&b;&b;">]>'
+        "<workzag-jobs><position><id>1</id><name>&c;</name></position></workzag-jobs>"
+    )
+
+    async def go():
+        async with PoliteClient("ua", min_interval=0) as client:
+            return await get_adapter("personio").fetch(client, "evil")
+
+    with respx.mock:
+        respx.get("https://evil.jobs.personio.de/xml").mock(
+            return_value=httpx.Response(200, text=bomb)
+        )
+        with pytest.raises(FetchError) as e:
+            asyncio.run(go())
+    assert "bad xml" in str(e.value)

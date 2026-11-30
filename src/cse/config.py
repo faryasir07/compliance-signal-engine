@@ -31,6 +31,12 @@ class Settings(BaseSettings):
     collect_concurrency: int = Field(default=8, validation_alias="CSE_COLLECT_CONCURRENCY")
 
     ui_enabled: bool = Field(default=True, validation_alias="CSE_UI_ENABLED")
+    # Authentication: API key (Bearer / X-API-Key) or a signed dashboard session. `false` is for
+    # local development on a loopback address only (`cse serve` refuses it elsewhere).
+    auth_required: bool = Field(default=True, validation_alias="CSE_AUTH_REQUIRED")
+    session_hours: int = Field(default=12, validation_alias="CSE_SESSION_HOURS")
+    # Static bearer token for Prometheus (/metrics only); written by `cse init-env`.
+    metrics_token: str = Field(default="", validation_alias="CSE_METRICS_TOKEN")
     # Host allow-list (DNS-rebinding defence); "*" disables; `api` = compose service
     allowed_hosts: str = Field(
         default="localhost,127.0.0.1,[::1],api", validation_alias="CSE_ALLOWED_HOSTS"
