@@ -113,3 +113,18 @@ def test_local_crm_and_factory():
     ]
     assert build_crm(Settings(hubspot_token="")).name == "local"
     assert build_crm(Settings(hubspot_token="x")).name == "hubspot"
+
+
+@respx.mock
+def test_check_is_read_only_and_reports_missing_properties():
+    respx.get(f"{BASE}/crm/v3/objects/companies").mock(return_value=httpx.Response(200, json={}))
+    respx.get(f"{BASE}/crm/v3/properties/companies/cse_score").mock(
+        return_value=httpx.Response(200)
+    )
+    for p in ("cse_tier", "cse_frameworks", "cse_next_action"):
+        respx.get(f"{BASE}/crm/v3/properties/companies/{p}").mock(return_value=httpx.Response(404))
+    out = asyncio.run(crm().check())
+    assert out["read_companies"] == 200
+    assert out["property_cse_score"] == "exists"
+    assert out["property_cse_tier"] == "missing"
+    assert not [c for c in respx.calls if c.request.method != "GET"]

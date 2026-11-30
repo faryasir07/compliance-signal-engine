@@ -10,7 +10,13 @@ from cse.crm import CRM, CRMRecord
 from cse.repositories import AccountRepo, CrmSyncRepo
 
 
-def sync_crm(session: Session, crm: CRM, force: bool = False) -> dict[str, int]:
+def sync_crm(
+    session: Session,
+    crm: CRM,
+    force: bool = False,
+    limit: int | None = None,
+    dry_run: bool = False,
+) -> dict[str, int]:
     accounts, syncs = AccountRepo(session), CrmSyncRepo(session)
     latest = accounts.latest_scores()
     existing = syncs.for_target(crm.name)
@@ -40,6 +46,10 @@ def sync_crm(session: Session, crm: CRM, force: bool = False) -> dict[str, int]:
                 external_id=prev.external_id if prev else None,
             )
         )
+    if limit is not None:
+        records = records[:limit]
+    if dry_run:
+        return {"target": len(records), "dry_run": 1, "skipped_unchanged": skipped}
     outcomes = asyncio.run(crm.upsert(records)) if records else []
     counts = {
         "target": len(records),

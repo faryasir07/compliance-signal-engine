@@ -57,12 +57,25 @@ def unsafe_target(url: str) -> str | None:
     return None
 
 
+_SECRETISH = re.compile(r"^[A-Za-z0-9_\-]{20,}$")
+
+
+def redact_url(url: str) -> str:
+    """URL safe to log or put in an error message: no query string, no credentials, and any long
+    token-like path segment masked (a Slack webhook URL *is* the secret)."""
+    parts = urlsplit(url)
+    path = "/".join("***" if _SECRETISH.match(seg) else seg for seg in parts.path.split("/"))
+    host = parts.hostname or ""
+    port = f":{parts.port}" if parts.port else ""
+    return f"{parts.scheme}://{host}{port}{path}" if parts.scheme else path
+
+
 class FetchError(Exception):
     """Fetch failure. `kind`: http_status, timeout, network, robots, blocked or redirects."""
 
     def __init__(self, url: str, kind: str, status: int | None = None, detail: str = "") -> None:
         self.url, self.kind, self.status, self.detail = url, kind, status, detail
-        super().__init__(f"{kind} {status or ''} {url} {detail}".strip())
+        super().__init__(f"{kind} {status or ''} {redact_url(url)} {detail}".strip())
 
 
 def parse_retry_after(value: str | None) -> float | None:
@@ -164,7 +177,9 @@ class PoliteClient:
             if attempt < self.max_retries:
                 self.stats["retries"] += 1
                 wait = min(delay, self.max_backoff) if delay is not None else self._backoff(attempt)
-                log.warning("http_retry", url=url, attempt=attempt + 1, wait=round(wait, 2))
+                log.warning(
+                    "http_retry", url=redact_url(url), attempt=attempt + 1, wait=round(wait, 2)
+                )
                 await self._sleep(wait)
         self.stats["failures"] += 1
         raise last if last is not None else FetchError(url, "network", detail="no attempt made")
@@ -204,7 +219,7 @@ class PoliteClient:
             if reason is None:
                 self._vetted.add(host)  # vetted once per client; a rebinding window remains
         if reason:
-            log.warning("fetch_blocked", url=url, reason=reason)
+            log.warning("fetch_blocked", url=redact_url(url), reason=reason)
             raise FetchError(url, "blocked", detail=reason)
 
     async def _get_following(self, url: str, *, robots: bool, **kw: object) -> httpx.Response:

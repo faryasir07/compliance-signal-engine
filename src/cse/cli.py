@@ -109,12 +109,63 @@ def score_cmd(
 
 
 @app.command("sync")
-def sync_cmd(force: bool = False) -> None:
+def sync_cmd(
+    force: bool = False,
+    limit: Annotated[
+        int | None, typer.Option(help="Push at most N accounts (first live run: 3)")
+    ] = None,
+    dry_run: Annotated[
+        bool, typer.Option(help="Count what would be pushed; write nothing")
+    ] = False,
+    yes: Annotated[bool, typer.Option(help="Confirm a LIVE write to HubSpot")] = False,
+) -> None:
     """Push changed scores to the CRM (HubSpot if HUBSPOT_TOKEN, else local)."""
     settings, factory = _ctx()
     deps = Deps.from_settings(settings, use_llm=False)
+    if deps.crm.name == "hubspot" and not (dry_run or yes):
+        typer.echo(
+            "Live HubSpot write: re-run with --dry-run to preview, or --yes to confirm.", err=True
+        )
+        raise typer.Exit(2)
     with session_scope(factory) as s:
-        _out({"crm": deps.crm.name, **sync_crm(s, deps.crm, force)})
+        _out({"crm": deps.crm.name, **sync_crm(s, deps.crm, force, limit, dry_run)})
+
+
+integrations_app = typer.Typer(
+    help="Check live HubSpot / Slack configuration", no_args_is_help=True
+)
+
+
+@integrations_app.command("check")
+def integrations_check(
+    slack_test: Annotated[bool, typer.Option(help="Send one test message to Slack")] = False,
+) -> None:
+    """Preflight: shows whether tokens are set (never their values) and runs read-only probes."""
+    import asyncio
+
+    from cse.alerts.sinks import SlackWebhook
+    from cse.crm.hubspot import HubSpotCRM
+
+    settings = get_settings()
+    configure_logging(settings.log_level)
+    report: dict[str, object] = {
+        "hubspot_token": "set" if settings.hubspot_token else "not set",
+        "slack_webhook": "set" if settings.slack_webhook_url else "not set",
+    }
+    if settings.hubspot_token:
+        report["hubspot"] = asyncio.run(
+            HubSpotCRM(settings.hubspot_token, settings.user_agent).check()
+        )
+    if settings.slack_webhook_url and slack_test:
+        hook = SlackWebhook(settings.slack_webhook_url, settings.user_agent)
+        asyncio.run(hook.send_failure("cse integrations check", "Test message, safe to ignore."))
+        report["slack_test"] = "sent (check the channel)"
+    elif settings.slack_webhook_url:
+        report["slack_test"] = "skipped (use --slack-test)"
+    _out(report)
+
+
+app.add_typer(integrations_app, name="integrations")
 
 
 @app.command("alert")

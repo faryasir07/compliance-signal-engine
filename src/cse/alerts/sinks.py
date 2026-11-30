@@ -94,7 +94,7 @@ class SlackWebhook:
         try:
             resp = await self.client.request("POST", self.url, json=payload)
         except FetchError as e:
-            log.error("slack_post_failed", error=str(e))
+            log.error("slack_post_failed", kind=e.kind, status=e.status)
             return
         if resp.status_code != 200:
             log.error("slack_post_failed", status=resp.status_code)

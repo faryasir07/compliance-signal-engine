@@ -60,6 +60,23 @@ class HubSpotCRM:
         )
         self._props_ready = False
 
+    async def check(self) -> dict[str, object]:
+        """Read-only probes (no writes): company read access and the cse_* properties."""
+        out: dict[str, object] = {}
+        try:
+            r = await self.client.get(f"{BASE}/crm/v3/objects/companies?limit=1")
+            out["read_companies"] = r.status_code
+        except FetchError as e:
+            out["read_companies"] = e.status or e.kind
+        for prop in CUSTOM_PROPERTIES:
+            key = f"property_{prop['name']}"
+            try:
+                r = await self.client.get(f"{BASE}/crm/v3/properties/companies/{prop['name']}")
+                out[key] = {200: "exists", 404: "missing"}.get(r.status_code, r.status_code)
+            except FetchError as e:
+                out[key] = "missing" if e.status == 404 else (e.status or e.kind)
+        return out
+
     async def ensure_properties(self) -> None:
         if self._props_ready:
             return
