@@ -18,8 +18,7 @@ fresh README sample alert; B9 re-check robots.txt on final host after redirects;
 SLACK_WEBHOOK_URL when reached; keep `.vscode/` ignored. Repo stays PRIVATE until the user makes it public at the end.
 
 - [x] B0 Private repo https://github.com/faryasir07/compliance-signal-engine
-  - ci.yml green on first push: https://github.com/faryasir07/compliance-signal-engine/actions/runs/46265802313
-  - daily.yml via workflow_dispatch, success: https://github.com/faryasir07/compliance-signal-engine/actions/runs/46265883603
+  - ci.yml and daily.yml (workflow_dispatch) were green in the original repo (now archived); this repo was re-created with the audited, email-rewritten history
   - note: Actions emit a Node 20 deprecation warning (checkout@v4, setup-python@v5, upload-artifact@v4); harmless, revisit in B9
 - [x] B1 job queue: `jobs`/`schedules` tables (migration 0002), SKIP LOCKED claim, retries+backoff, DLQ, lease reaping,
   scheduler, `cse enqueue|worker|scheduler|schedule|queue|dlq`, `/queue` endpoints, compose worker+scheduler.
