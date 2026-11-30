@@ -67,7 +67,7 @@ Tip: record with a screen recorder and save as `docs/demo.gif` (then remove the 
 
 ## Before making the repository public
 
-1. **Git author:** all 20 commits carry the Gmail address as author. Decide: keep it, or rewrite history to a GitHub noreply address (`<id>+faryasir07@users.noreply.github.com`) before publishing.
+1. **Git author:** done. History was rewritten so every commit uses the GitHub noreply address.
 2. **Secrets scan:** run a secret scanner over history (`gitleaks detect` or similar); `.env` and `ops/prometheus/metrics.token` must stay untracked.
 3. Enable **private vulnerability reporting** (Settings, Security) so SECURITY.md's contact route works.
 4. Confirm the Dependabot and CI badges, and that `.vscode/` is still ignored.

@@ -33,7 +33,7 @@ SLACK_WEBHOOK_URL when reached; keep `.vscode/` ignored. Repo stays PRIVATE unti
   - (sample alert refreshed in B3)
 - [x] B3 eval harness (details + caveats in `evals/report.md`):
   - gold set `evals/gold.csv` (40 accounts, 25 tuning / 15 held-out). **Labels are Claude's draft, no human review** (user was
-    unavailable). Draft hash recorded before tuning: sha256 `6a57c870...a7f` (file kept outside repo at `d:\GTM-eval-private`).
+    unavailable). Draft hash recorded before tuning: sha256 `6a57c870...a7f` (file kept outside the repo).
     Independent blind 2nd labeler (subagent): 39/40 agree, kappa 0.96 (`evals/inter_rater.json`, `labels_rater2.csv`).
   - rules tuned on tuning split only (`scripts/tune_rules.py`, run 3x: 2 reruns fixed bugs in the tuner itself): tuning macro-F1
     0.58 -> 0.80; held-out 0.80 -> 0.94 (n=15, NOT clean: extraction rules were written after reading those rows); hot share 30% -> 19%.
