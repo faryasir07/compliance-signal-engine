@@ -61,3 +61,10 @@ def seeded(factory: sessionmaker[Session]) -> sessionmaker[Session]:
             Company("Beta Auto", "beta.example", "AT", "Automotive", "lever", "beta")
         )
     return factory
+
+
+@pytest.fixture(autouse=True)
+def _hermetic_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A developer's real .env (live HubSpot/Slack/Anthropic credentials) must never reach a test."""
+    for name in ("HUBSPOT_TOKEN", "SLACK_WEBHOOK_URL", "ANTHROPIC_API_KEY"):
+        monkeypatch.setenv(name, "")

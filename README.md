@@ -6,7 +6,9 @@ A small, production-minded GTM data system: it watches **public** signals from E
 ones are likely to need compliance automation *right now* (ISO 27001, SOC 2, TISAX, GDPR, NIS2, DORA), scores them with an
 explainable model, syncs them to a CRM and tells sales *why to call today*.
 
-> Demo GIF: `docs/demo.gif` (placeholder, recorded with the commands in the runbook)
+> Demo GIF: `docs/demo.gif` (placeholder; the 2-minute script is in [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md))
+
+**Docs:** [Deployment](docs/DEPLOYMENT.md) | [Runbook](docs/RUNBOOK.md) | [Decisions (ADRs)](docs/adr/README.md) | [Security policy](SECURITY.md) | [Scale test](docs/SCALING.md) | [Evaluation](evals/report.md) | [Final report](docs/FINAL_REPORT.md)
 
 ## The problem
 
@@ -324,6 +326,22 @@ Caveats: `/metrics` needs the metrics token or a `metrics`-scoped key (Prometheu
 bind to loopback in compose. Scorer metrics appear only for the LLM stage:
 the deterministic rules pass is not routed through the provider chain.
 
+## Live integrations (verified)
+
+Both integrations were run against real accounts, not only mocked:
+
+- **HubSpot** (service key, CRM v3): a read-only preflight, a 3-company live write, then all 100 companies (100 created, 0 failed). A re-run skips all 100; `--force` on 3 updated them with no duplicates. The four `cse_*` company properties are created on first sync.
+- **Slack** (incoming webhook): test message and the hot-accounts report (15 hot) delivered.
+
+```powershell
+cse integrations check [--slack-test]    # shows set/not set (never values) + read-only HubSpot probes
+cse sync --dry-run                       # what would be pushed
+cse sync --limit 3 --yes                 # first live write; a live HubSpot write is refused without --yes
+```
+
+URLs are redacted in logs and error messages because a Slack webhook URL is itself a secret. Setup steps (HubSpot service-key scopes, Slack webhook), TLS, backups and
+key rotation: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). The Slack sink logs delivery failures but does not fail the command, so verify with `--slack-test`.
+
 ## Data ethics (GDPR by design)
 
 - **Public, permitted sources only.** Official job-board APIs, plus `robots.txt`-respecting GETs of
@@ -394,6 +412,9 @@ scripts/  verify_seeds.py (one-off seed discovery)          .github/workflows/  
 - The rules weights were tuned on 25 Claude-labelled accounts (see Evaluation): good for sanity-checking, not a validated model.
 - The webhook rate limiter is per-process (fine for one API replica; a shared limiter would need Redis or a DB table).
 - Queue workers share Postgres only; there is no separate broker by design (see "Job queue").
+- No TLS in the app, per-process rate limiters, and a DNS-rebinding window in the outbound SSRF guard (see [SECURITY.md](SECURITY.md)).
+- The Slack sink does not surface delivery failures to the CLI; the session cookie's `Secure` flag depends on the app seeing an https request (verify behind a proxy).
+- Gold labels are Claude-authored; a human labelling pass (`evals/to_review.csv`) is the next step.
 
 ## Built with Claude Code
 
